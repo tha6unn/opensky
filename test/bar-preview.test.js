@@ -94,6 +94,7 @@ function loadBar(options = {}) {
     performance: { now: () => Date.now() },
     ResizeObserver: class {
       observe() {}
+      disconnect() {}
     },
     navigator: {
       mediaDevices: {

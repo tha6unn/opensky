@@ -184,13 +184,18 @@ function showTask({ title, text, task: id, left, right }) {
   const task = (waitingTask = { id, box, since: performance.now() });
   start.disabled = true;
   start.textContent = tr("Scroll to the end first");
+  // The bar is still growing when this opens, and text that didn't fit at first
+  // can fit a moment later. Then there's nothing to scroll.
+  const resized = new ResizeObserver(() => box.onscroll?.());
   box.onscroll = () => {
     if (box.scrollHeight - box.clientHeight - box.scrollTop > 2) return;
     box.onscroll = null;
+    resized.disconnect();
     task.read = true;
     start.disabled = false;
     start.textContent = right.label;
   };
+  resized.observe(box);
   box.onscroll();
   announce(title + " " + text);
 }

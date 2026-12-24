@@ -1056,6 +1056,34 @@ app
         "the problem to be written down",
       );
       assert(results().some(({ state }) => state === "notice"));
+      // This fits once the bar has grown, but not while it's still narrow.
+      // There's nothing to scroll then, so it must be ready to start.
+      await run('closeSheet();show("idle")');
+      bar.hide();
+      await wait(600);
+      const fits = [
+        "1. Open Calculator.",
+        "2. Work out 48 times 52 with it.",
+        "3. Tell me the answer Calculator shows, then stop. Don't close any window and don't open anything else.",
+      ].join("\n");
+      fs.writeFileSync(at(inbox, "fits.task.txt"), fits);
+      await open();
+      await check(shown);
+      await check(
+        '!$("sheet").querySelector(".pri").disabled && $("sheet").querySelector(".pri").textContent === "Start task"',
+      );
+      // One that's too long still has to be read to its end.
+      const long = "One more line to read.\n".repeat(40);
+      fs.writeFileSync(at(inbox, "fits.task.txt"), long);
+      await check(`${shown} && $("sheet").innerText.includes("One more line")`);
+      await wait(600);
+      assert(await run('$("sheet").querySelector(".pri").disabled'));
+      await run(
+        '{ const box = $("sheet").querySelector(".task"); box.scrollTop = box.scrollHeight; }',
+      );
+      await check('!$("sheet").querySelector(".pri").disabled');
+      fs.rmSync(at(inbox, "fits.task.txt"));
+      await check('$("sheet").hidden');
       // Trying again goes on with the same task.
       thinking.problem = "";
       await run('sky.send("next", "retry")');
