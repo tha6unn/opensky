@@ -70,6 +70,7 @@ export function service({ query, push }) {
           await query("update opensky.devices set push = null where id = $1", [
             phone.id,
           ]);
+        else console.error("push", error?.statusCode, error?.message);
       }
   }
   const acts = {
@@ -170,7 +171,8 @@ export function service({ query, push }) {
       if (!(await change(from, "approved"))) throw gone;
       const { payload, client, authenticator, signature } = signed;
       await query(
-        "insert into opensky.answers (task_id, act, signed) values ($1, $2, $3::jsonb)",
+        // As text first. The driver would encode it a second time.
+        "insert into opensky.answers (task_id, act, signed) values ($1, $2, $3::text::jsonb)",
         [
           id,
           act,
@@ -200,10 +202,10 @@ export function service({ query, push }) {
           keys: { p256dh: keys.p256dh, auth: keys.auth },
         });
       }
-      await query("update opensky.devices set push = $2::jsonb where id = $1", [
-        phone.id,
-        kept,
-      ]);
+      await query(
+        "update opensky.devices set push = $2::text::jsonb where id = $1",
+        [phone.id, kept],
+      );
       return {};
     },
     // The computer says how it's going and collects what's new.

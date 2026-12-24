@@ -198,7 +198,9 @@ class Remote {
         this.report(
           task,
           act === "carry" ? "paused" : "waiting",
-          "This approval couldn’t be used. Turn on away mode on your PC, then approve again.",
+          since > 0
+            ? "Your PC couldn’t confirm this approval. Approve it again."
+            : "Turn on away mode on your PC, then approve again.",
         );
       return;
     }
