@@ -163,7 +163,7 @@ function answerTask(act, byKey) {
   const since = byKey ? Math.max(task.since, focused) : task.since;
   if (performance.now() - since < 400) return;
   const { box } = task;
-  if (act === "task:start" && !task.read)
+  if (act === task.yes && !task.read)
     return void (box.scrollTop += Math.max(20, box.clientHeight - 20));
   closeSheet();
   refresh();
@@ -181,7 +181,12 @@ function showTask({ title, text, task: id, left, right }) {
     box,
     two(button("sec", left), start),
   );
-  const task = (waitingTask = { id, box, since: performance.now() });
+  const task = (waitingTask = {
+    id,
+    box,
+    yes: right.act,
+    since: performance.now(),
+  });
   start.disabled = true;
   start.textContent = tr("Scroll to the end first");
   // The bar is still growing when this opens, and text that didn't fit at first
@@ -213,6 +218,7 @@ function openSheet(kind, ...nodes) {
   if (!$("settings").hidden) closeSettings();
   $("sheet").replaceChildren(...nodes.filter(Boolean));
   $("sheet").dataset.kind = kind;
+  delete $("sheet").dataset.next;
   $("sheet").hidden = false;
   $("sheet").scrollTop = 0;
   refresh();
@@ -326,8 +332,10 @@ function offer(data = offered) {
   if (lesson || voice || busy || starting !== undefined || mode !== "idle")
     return;
   if (!$("settings").hidden || input.value.trim()) return;
-  // A task that changed replaces the one on screen. Nothing else is covered.
-  if (!$("sheet").hidden && !(data.task && waitingTask)) return;
+  // A task that changed replaces the one on screen, and the code of a phone
+  // replaces how to pair it. Nothing else is covered.
+  const replaced = waitingTask || $("sheet").dataset.next;
+  if (!$("sheet").hidden && !(data.task && replaced)) return;
   offered = undefined;
   if (data.task) {
     closing = undefined;
@@ -335,6 +343,7 @@ function offer(data = offered) {
   }
   notice(data);
   $("sheet").dataset.kind = "offer";
+  if (data.next) $("sheet").dataset.next = "1";
   closing = data.close;
   if (data.seen) sky.send("next", data.seen);
 }
@@ -582,7 +591,7 @@ document.onkeydown = (e) => {
     !input.value.trim()
   ) {
     e.preventDefault();
-    return answerTask("task:start", true);
+    return answerTask(waitingTask.yes, true);
   }
   // The practice buttons are in a separate window. Cross over only at
   // the ends of the idle bar, leaving the usual Tab order intact inside it.

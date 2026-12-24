@@ -75,6 +75,22 @@ class Inbox {
     }
   }
 
+  // A task from a paired phone never waits in the folder. It's only kept with
+  // the others that started.
+  put(id, words) {
+    const text = words.trim();
+    if (!text || Buffer.byteLength(text) > largest) return null;
+    try {
+      const folder = path.join(this.folder, "started");
+      fs.mkdirSync(folder, { recursive: true });
+      const name = `${Date.now()} ${id}.task.txt`;
+      fs.writeFileSync(path.join(folder, name), text, { flag: "wx" });
+      return { name, text: rule + "\n\n" + text };
+    } catch {
+      return null;
+    }
+  }
+
   // Tell the program that wrote a task how it's going. It only gets the words
   // the bar or a question shows, never a picture. A full disk or a file that's
   // being read must not get in the way of the task.

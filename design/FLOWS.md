@@ -174,6 +174,7 @@ Stop works from every state and goes straight to Idle.
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
 | Reply | There’s an answer | They ask again or choose **Close** to clear the finished reply and hide the bar | `bar-reply`, `bar-long` |
 | A task to start | A program left a file in the task folder, and the bar opens or is idle. It never takes the keyboard. | **Start task** or Enter in the empty bar starts it. **Don’t start** puts it away. Escape keeps it for the next time. If it changed since they read it, nothing starts | `bar-task`, `bar-task-gone` |
+| Pairing a phone | They choose **Pair a phone** in the menu, then tap **Pair this phone** in the approvals app. | The same code shows on both screens. **Pair** lets that phone approve tasks and replaces the one before. **Don’t pair** forgets it. If the service can’t be reached, nothing changes | `bar-pair`, `bar-pair-code`, `bar-pair-failed` |
 | Learn a workflow | They type `learn workflow` with a name. The bar shows the step count and Stop. | `review workflow` shows the proposed steps below an editable command. Enter saves it. An invalid edit stays in the bar. Stop, Escape or `cancel workflow` discards it. | `bar-typing`, `bar-reply`, `bar-done` |
 
 ### Asking first

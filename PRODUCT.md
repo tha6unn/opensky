@@ -404,6 +404,9 @@ A task is a text file whose name ends in `.task.txt`. When you open the bar, the
 | **TASK-8** | Away mode is off until a person chooses **Start away mode** in the menu on this computer. It’s never saved. It ends after 8 hours, or as soon as someone chooses **End away mode** or **Stop** in the menu, presses Escape during a task, types a request, answers a task in the bar or quits Opensky. |
 | **TASK-9** | In away mode, a task starts only if `answer.json` in the folder names it and has the SHA-256 of the exact file. An answer counts once, for 10 minutes, and never if it’s from before away mode started. Nobody may have used the computer for a minute, and it must be unlocked and idle. Opensky can’t tell who wrote the answer. The same file can stop a task at any time, or carry on one that paused. |
 | **TASK-10** | An answer from the folder never approves a step. Opensky’s own questions still need a person at this computer, and count as “no” when time runs out. |
+| **TASK-11** | Approvals from a phone are off unless `OPENSKY_APPROVALS` and `OPENSKY_APPROVALS_APP` name a service and its app. A person at this computer pairs a phone by comparing a code. One phone at a time. Once one is paired, `answer.json` can only stop a task. |
+| **TASK-12** | The phone signs each approval with its screen lock, for one task, its exact words and one use. Opensky checks that here before anything starts, so the service can’t approve or change a task. An approval lasts 2 hours at most and ends with away mode. The other rules for away mode still apply. |
+| **TASK-13** | The service gets the state and the words of tasks that came through it, and whether away mode is on. It never gets a picture, a key or another request. |
 
 ### Screens
 
@@ -430,6 +433,11 @@ A task is a text file whose name ends in `.task.txt`. When you open the bar, the
 <tr>
 <td align="center" width="33%"><img src="design/screens/menu-away.jpg" width="280" alt="Menu with a task folder"><br>Menu with a task folder<br><code>menu-away</code></td>
 <td align="center" width="33%"><img src="design/screens/menu-away-on.jpg" width="280" alt="Menu in away mode"><br>Menu in away mode<br><code>menu-away-on</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/bar-pair.jpg" width="280" alt="Pair a phone"><br>Pair a phone<br><code>bar-pair</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-pair-code.jpg" width="280" alt="Compare the code"><br>Compare the code<br><code>bar-pair-code</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-pair-failed.jpg" width="280" alt="The phone wasn’t paired"><br>The phone wasn’t paired<br><code>bar-pair-failed</code></td>
 </tr>
 </table>
 

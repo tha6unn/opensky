@@ -2,13 +2,13 @@
 
 # Every screen
 
-113 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+116 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
-- [The bar](#the-bar) (13)
+- [The bar](#the-bar) (16)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (21)
@@ -308,6 +308,24 @@
 `bar-task-gone` · Starts nothing if it isn’t what they read.
 
 <img src="screens/bar-task-gone.jpg" width="500" alt="The task changed" />
+
+### Pair a phone
+
+`bar-pair` · Says where to go next.
+
+<img src="screens/bar-pair.jpg" width="500" alt="Pair a phone" />
+
+### Compare the code
+
+`bar-pair-code` · Only a person at the computer can pair a phone.
+
+<img src="screens/bar-pair-code.jpg" width="500" alt="Compare the code" />
+
+### The phone wasn’t paired
+
+`bar-pair-failed` · The old phone, if any, still works.
+
+<img src="screens/bar-pair-failed.jpg" width="500" alt="The phone wasn’t paired" />
 
 ## Asking first
 

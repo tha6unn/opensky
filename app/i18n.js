@@ -463,6 +463,18 @@ const korean = {
   "Couldn’t find that on your screen.": "화면에서 찾을 수 없습니다.",
   "Ask Opensky": "Opensky에게 요청",
   "Stop listening": "듣기 중지",
+  "Pair a phone": "휴대폰 연결",
+  "Pair your phone": "휴대폰 연결하기",
+  "Open the approvals app on your phone and tap Pair this phone. Then compare the codes here.":
+    "휴대폰에서 승인 앱을 열고 ‘Pair this phone’을 누르세요. 그런 다음 여기에서 코드를 비교하세요.",
+  "Is this the code on your phone?": "휴대폰에 보이는 코드와 같나요?",
+  "Only pair it if every letter matches. It can then approve tasks.":
+    "모든 글자가 같을 때만 연결하세요. 연결하면 이 휴대폰으로 작업을 승인할 수 있습니다.",
+  "Don’t pair": "연결 안 함",
+  Pair: "연결",
+  "Your phone is paired.": "휴대폰이 연결되었습니다.",
+  "The phone wasn’t paired. Check your connection.":
+    "휴대폰을 연결하지 못했습니다. 인터넷 연결을 확인하세요.",
   "Start away mode": "자리 비움 모드 시작",
   "End away mode": "자리 비움 모드 종료",
   "Away until {time}": "{time}까지 자리 비움",
@@ -1347,6 +1359,18 @@ const simplifiedChinese = {
   "Couldn’t find that on your screen.": "在屏幕上找不到它。",
   "Ask Opensky": "询问 Opensky",
   "Stop listening": "停止聆听",
+  "Pair a phone": "配对手机",
+  "Pair your phone": "配对你的手机",
+  "Open the approvals app on your phone and tap Pair this phone. Then compare the codes here.":
+    "在手机上打开审批应用，点按“Pair this phone”，然后在这里比较代码。",
+  "Is this the code on your phone?": "这和手机上的代码一样吗？",
+  "Only pair it if every letter matches. It can then approve tasks.":
+    "只有每个字母都相同时才配对。之后它可以批准任务。",
+  "Don’t pair": "不配对",
+  Pair: "配对",
+  "Your phone is paired.": "手机已配对。",
+  "The phone wasn’t paired. Check your connection.":
+    "手机未能配对。请检查网络连接。",
   "Start away mode": "开启离开模式",
   "End away mode": "结束离开模式",
   "Away until {time}": "离开至 {time}",
@@ -2274,6 +2298,18 @@ const traditionalChinese = {
   "Couldn’t find that on your screen.": "在螢幕上找不到它。",
   "Ask Opensky": "詢問 Opensky",
   "Stop listening": "停止聆聽",
+  "Pair a phone": "配對手機",
+  "Pair your phone": "配對你的手機",
+  "Open the approvals app on your phone and tap Pair this phone. Then compare the codes here.":
+    "在手機上開啟審批應用程式，點按「Pair this phone」，然後在這裡比較代碼。",
+  "Is this the code on your phone?": "這和手機上的代碼一樣嗎？",
+  "Only pair it if every letter matches. It can then approve tasks.":
+    "只有每個字母都相同時才配對。之後它可以批准任務。",
+  "Don’t pair": "不配對",
+  Pair: "配對",
+  "Your phone is paired.": "手機已配對。",
+  "The phone wasn’t paired. Check your connection.":
+    "手機未能配對。請檢查網絡連線。",
   "Start away mode": "開啟離開模式",
   "End away mode": "結束離開模式",
   "Away until {time}": "離開至 {time}",

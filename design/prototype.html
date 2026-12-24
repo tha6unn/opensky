@@ -3840,6 +3840,29 @@
                   `<b class="sh">Start this task?</b><div class="task" tabindex="0">Do this task on my computer. Stop and leave it to me before any password, sign-in, payment or public post.\n\n1. Open Notepad.\n2. Type: Milk, eggs, bread.\n3. Stop when the text is visible. Don’t save the file.</div><div class="two">${b1("Don’t start", 'data-m="idle"')}${b2("Start task", 'data-m="work"')}</div>`,
                 ),
               ),
+            pair: () =>
+              dock(
+                note(
+                  "Pair your phone",
+                  "Open the approvals app on your phone and tap Pair this phone. Then compare the codes here.",
+                  b2("OK", 'data-m="idle"'),
+                ),
+              ),
+            paircode: () =>
+              dock(
+                sheet(
+                  bar("idle"),
+                  `<b class="sh">Is this the code on your phone?</b><div class="task" tabindex="0">K7QF XM2A 9RTB\n\nOnly pair it if every letter matches. It can then approve tasks.</div><div class="two">${b1("Don’t pair", 'data-m="idle"')}${b2("Pair", 'data-m="idle"')}</div>`,
+                ),
+              ),
+            pairfailed: () =>
+              dock(
+                note(
+                  "That didn’t work",
+                  "The phone wasn’t paired. Check your connection.",
+                  b2("OK", 'data-m="idle"'),
+                ),
+              ),
             taskgone: () =>
               dock(
                 note(
@@ -4158,7 +4181,10 @@
               ? ""
               : it("mic", "Start listening")) +
           (S.away
-            ? it("away", S.away === "on" ? "End away mode" : "Start away mode")
+            ? it(
+                "away",
+                S.away === "on" ? "End away mode" : "Start away mode",
+              ) + it("phone", "Pair a phone")
             : "") +
           "<hr>" +
           it("settings", "Settings…", mac() ? "⌘ ," : "") +
@@ -5822,6 +5848,24 @@
               "The task changed",
               "Starts nothing if it isn’t what they read.",
               () => mode("taskgone"),
+            ],
+            [
+              "bar-pair",
+              "Pair a phone",
+              "Says where to go next.",
+              () => mode("pair"),
+            ],
+            [
+              "bar-pair-code",
+              "Compare the code",
+              "Only a person at the computer can pair a phone.",
+              () => mode("paircode"),
+            ],
+            [
+              "bar-pair-failed",
+              "The phone wasn’t paired",
+              "The old phone, if any, still works.",
+              () => mode("pairfailed"),
             ],
           ],
         ],

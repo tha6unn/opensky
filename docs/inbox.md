@@ -64,6 +64,17 @@ If a task paused, `{ "act": "carry", "name": "…" }` carries on. The name is th
 
 Questions before steps that matter still need you at the computer. If nobody answers, the task stops there.
 
+## Approve from your phone
+
+A file can’t prove that you approved. A paired phone can. [Set up your own service](../remote/README.md), then start Opensky with both addresses:
+
+```powershell
+$env:OPENSKY_APPROVALS = "https://<your service>/opensky"
+$env:OPENSKY_APPROVALS_APP = "https://<your app>"
+```
+
+Choose **Pair a phone** in Opensky’s menu, tap **Pair this phone** in the app and compare the codes. From then on, `answer.json` can only stop a task.
+
 ## See how it went
 
 Each started task gets a file in `results`, named after its file in `started`. Opensky replaces it as the task goes on.

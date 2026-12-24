@@ -26,6 +26,7 @@ function entries({
   updateReady,
   settings,
   away,
+  phone,
 }) {
   const list = [];
   if (fix) list.push({ ...fix, fix: true });
@@ -48,6 +49,7 @@ function entries({
         ? { id: "away:off", label: tr("End away mode") }
         : { id: "away:on", label: tr("Start away mode") },
     );
+  if (phone) list.push({ id: "phone", label: tr("Pair a phone") });
   list.push({ line: true });
   if (settings)
     list.push({

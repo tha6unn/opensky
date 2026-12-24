@@ -146,6 +146,20 @@ Object.assign(require("../app/connections"), {
 const inbox = require("node:path").join(dir, "inbox");
 fs.mkdirSync(inbox);
 process.env.OPENSKY_INBOX = inbox;
+process.env.OPENSKY_APPROVALS = "https://approvals.invalid/opensky";
+process.env.OPENSKY_APPROVALS_APP = "https://approvals.invalid";
+// The approvals service, without a network.
+const service = { calls: [], reply: {} };
+{
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    if (url !== process.env.OPENSKY_APPROVALS) return real(url, options);
+    service.calls.push(JSON.parse(options.body));
+    if (service.offline) throw Error("offline");
+    const reply = { answers: [], phones: [], ...service.reply };
+    return { ok: true, text: async () => JSON.stringify(reply) };
+  };
+}
 const start = performance.now();
 // Keep local performance samples out of the public CI log.
 const logTiming = (...args) => {
@@ -195,6 +209,12 @@ let menuOwner;
     menuOwner = this;
     return apply.apply(this, args);
   };
+}
+// The app looks in the task folder every 2 seconds. Look more often here.
+{
+  const real = globalThis.setInterval;
+  globalThis.setInterval = (work, ms, ...rest) =>
+    real(work, ms === 2000 ? 200 : ms, ...rest);
 }
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
@@ -1047,6 +1067,7 @@ app
       const results = () =>
         fs
           .readdirSync(at(inbox, "results"))
+          .filter((name) => name !== "pc.json")
           .map((name) => fs.readFileSync(at(inbox, "results", name), "utf8"))
           .map((text) => JSON.parse(text));
       assert.deepEqual(
@@ -1185,6 +1206,88 @@ app
         "the answer to stop it",
       );
       thinking.hold = false;
+      // A phone pairs only with a press here. Then a file can't start a task.
+      const crypto = require("node:crypto");
+      const sha = (data) => crypto.createHash("sha256").update(data).digest();
+      const pair = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+      const key = pair.publicKey
+        .export({ format: "der", type: "spki" })
+        .toString("base64url");
+      thinking.problem = "";
+      await run('closeSheet();show("idle")');
+      service.reply = { phones: [{ id: "p1", key, algorithm: -7, name: "P" }] };
+      menu("phone");
+      await check('$("sheet").textContent.includes("Is this the code")');
+      assert(!service.calls.some((call) => call.do === "pair"));
+      await until(() => bar.isFocused(), "the bar to get the keyboard");
+      await press(".pri");
+      await until(
+        () => service.calls.some(({ yes }) => yes === true),
+        "the phone to be paired",
+      );
+      service.reply = {};
+      await check('hint.includes("paired")');
+      await run('closeSheet();show("idle")');
+      bar.hide();
+      const id = crypto.randomUUID();
+      const sent = "From the phone";
+      const payload = [
+        "opensky-1",
+        "start",
+        id,
+        sha(sent).toString("hex"),
+        Date.now(),
+        crypto.randomBytes(16).toString("hex"),
+      ].join("\n");
+      const client = Buffer.from(
+        JSON.stringify({
+          type: "webauthn.get",
+          challenge: sha(payload).toString("base64url"),
+          origin: process.env.OPENSKY_APPROVALS_APP,
+        }),
+      );
+      const authenticator = Buffer.concat([
+        sha("approvals.invalid"),
+        Buffer.from([5, 0, 0, 0, 1]),
+      ]);
+      const signature = crypto.sign(
+        "sha256",
+        Buffer.concat([authenticator, sha(client)]),
+        pair.privateKey,
+      );
+      service.reply = {
+        answers: [
+          {
+            id: "a1",
+            act: "start",
+            task: id,
+            words: sent,
+            title: "Phone",
+            signed: {
+              payload,
+              client: client.toString("base64url"),
+              authenticator: authenticator.toString("base64url"),
+              signature: signature.toString("base64url"),
+            },
+          },
+        ],
+      };
+      menu("away:on");
+      await wait(50);
+      // The file is looked at first, so it would have started first.
+      approve("From a file");
+      await until(() => asked.length === 9, "the task from the phone", 15);
+      service.reply = {};
+      fs.rmSync(at(inbox, "5.task.txt"));
+      assert.match(asked[8], /From the phone$/);
+      await until(
+        () =>
+          service.calls.some(({ states }) =>
+            states?.some((s) => s.id === id && s.state !== "working"),
+          ),
+        "the phone to hear how it went",
+        15,
+      );
       menu("away:off");
       powerMonitor.getSystemIdleState = idle;
       thinking.asked = null;

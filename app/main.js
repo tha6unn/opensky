@@ -111,6 +111,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { Inbox, shown, taskReview } = require("./inbox");
 const { Away } = require("./away");
+const { Remote } = require("./remote");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
@@ -778,7 +779,10 @@ let taskSequence = 0;
 // takes its place before it ended has stopped it.
 let reporting = "";
 function report(state, words) {
-  if (reporting) inbox.report(reporting, state, words);
+  if (!reporting) return;
+  inbox.report(reporting, state, words);
+  if (reporting === remoteTask?.name)
+    remote.report(remoteTask.id, state, String(words ?? "").slice(0, 4000));
 }
 // The task that stopped before its end, and can carry on.
 let halted = "";
@@ -787,6 +791,137 @@ const awayMode = new Away(inbox);
 let awayUntil = 0;
 function endAway() {
   if (awayMode.end()) showAway();
+}
+// A paired phone can approve too. The key of this computer stays encrypted.
+const remote = new Remote({
+  url: inbox.folder ? process.env.OPENSKY_APPROVALS : "",
+  origin: process.env.OPENSKY_APPROVALS_APP,
+  load() {
+    const { token, phone } = config.remote ?? {};
+    if (!token) return { phone };
+    const kept = Buffer.from(token, "base64");
+    return { token: safeStorage.decryptString(kept), phone };
+  },
+  save({ token, phone }) {
+    if (!safeStorage.isEncryptionAvailable())
+      throw Error("Unlock the system key store.");
+    const kept = safeStorage.encryptString(token).toString("base64");
+    write({ ...config, remote: { token: kept, phone } });
+  },
+});
+// The last task that came from the phone: the service's ID and the file here.
+let remoteTask = null;
+let offeredPhone = null;
+let phoneSequence = 0;
+let introduced = false;
+// The service has to know this computer first. A hash is no secret. The key
+// store can still be locked, so keep trying.
+function introduce() {
+  if (introduced || !remote.on) return introduced;
+  try {
+    introduced = inbox.write("pc", { key: remote.identity() });
+  } catch {}
+  return introduced;
+}
+function pairPhone() {
+  offeredPhone = null;
+  remote.startPairing();
+  show({ listen: false });
+  ui("offer", {
+    title: tr("Pair your phone"),
+    text: tr(
+      "Open the approvals app on your phone and tap Pair this phone. Then compare the codes here.",
+    ),
+    next: true,
+    right: { label: tr("OK"), act: "dismiss" },
+  });
+}
+function offerPhone() {
+  const phone = remote.candidate();
+  if (!phone || phone.id === offeredPhone?.id) return;
+  if (busy || voice || lesson || reviewing() || setup?.active) return;
+  offeredPhone = { ...phone, shown: "phone" + ++phoneSequence };
+  if (!bar.isVisible()) show({ listen: false });
+  ui("offer", {
+    title: tr("Is this the code on your phone?"),
+    text:
+      phone.code +
+      "\n\n" +
+      tr("Only pair it if every letter matches. It can then approve tasks."),
+    task: offeredPhone.shown,
+    left: { label: tr("Don’t pair"), act: "phone:no" },
+    right: { label: tr("Pair"), act: "phone:yes" },
+  });
+}
+function answerPhone(act, shown) {
+  const phone = offeredPhone;
+  if (!phone || phone.shown !== shown) return;
+  offeredPhone = null;
+  const yes = act === "phone:yes";
+  remote.pair(phone, yes).then(
+    () => yes && end("note", tr("Your phone is paired.")),
+    () =>
+      end("notice", {
+        title: tr("That didn’t work"),
+        text: tr("The phone wasn’t paired. Check your connection."),
+        right: { label: tr("OK"), act: "dismiss" },
+      }),
+  );
+}
+// Someone at the computer goes first, and a locked one can't be used.
+const unattended = () =>
+  idleDisplay() &&
+  !voice &&
+  !lesson &&
+  !setup?.active &&
+  !windowOnly.active &&
+  configured() &&
+  !bar.isDestroyed() &&
+  powerMonitor.getSystemIdleState(60) === "idle";
+function answerRemote() {
+  if (!introduce()) return;
+  const { on, since, until } = awayMode;
+  remote.sync({ away: on && until, since: on ? since : 0 });
+  offerPhone();
+  const halt = remote.next(["stop"]);
+  if (halt) {
+    remote.take(halt);
+    if (
+      reporting &&
+      remoteTask?.name === reporting &&
+      remoteTask.id === halt.task
+    )
+      stop();
+  }
+  const off = remote.next(["away:off"]);
+  if (off) {
+    remote.take(off);
+    endAway();
+  }
+  if (!awayMode.on) return remote.drop();
+  if (!unattended()) return;
+  const answer = remote.next(["start", "carry"]);
+  if (!answer) return;
+  remote.take(answer);
+  if (answer.act === "carry") {
+    if (remoteTask?.id === answer.task && request?.inbox === remoteTask.name) {
+      showWaiting();
+      return void goOn("carry");
+    }
+    return remote.report(
+      answer.task,
+      "notice",
+      "Opensky has done something else since. Send the rest as a new task.",
+    );
+  }
+  const started = inbox.put(answer.task, answer.words);
+  if (!started)
+    return remote.report(answer.task, "notice", "The task couldn’t be saved.");
+  remoteTask = { id: answer.task, name: started.name };
+  task = null;
+  showWaiting();
+  request = { text: started.text, inbox: started.name };
+  return run(started.text);
 }
 function showAway() {
   awayUntil = awayMode.until;
@@ -801,18 +936,8 @@ function answerAway() {
     if (awayMode.take()) stop();
     return;
   }
-  // Someone at the computer goes first, and a locked one can't be used.
-  if (
-    !idleDisplay() ||
-    voice ||
-    lesson ||
-    setup?.active ||
-    windowOnly.active ||
-    !configured() ||
-    bar.isDestroyed() ||
-    powerMonitor.getSystemIdleState(60) !== "idle"
-  )
-    return;
+  // With a phone that signs its answers, a file is no longer enough.
+  if (remote.paired || !unattended()) return;
   if (act === "carry") {
     if (name !== halted || request?.inbox !== name) return;
     if (!awayMode.take()) return;
@@ -1519,6 +1644,7 @@ function presenceState() {
     settings: !waylandOnly,
     text: tr("Ready"),
     away: inbox.folder && config.onboarded ? awayMode.on : undefined,
+    phone: introduced && config.onboarded,
   };
   if (waylandOnly) return state;
   const off = (text, label, id) =>
@@ -1555,6 +1681,7 @@ function choose(id) {
   }
   if (id === "away:on") return void (awayMode.start() && showAway());
   if (id === "away:off") return endAway();
+  if (id === "phone") return pairPhone();
   if (id === "quit") return app.quit();
   if (id === "updates") return checkForUpdates();
   if (id === "setup") return open();
@@ -4109,6 +4236,10 @@ ipcMain.on("next", (event, act, updateRequest) => {
     if (fromBar(event) && bar.isFocused()) answerTask(act, updateRequest);
     return;
   }
+  if (act === "phone:yes" || act === "phone:no") {
+    if (fromBar(event) && bar.isFocused()) answerPhone(act, updateRequest);
+    return;
+  }
   if (act === "asks:seen") return write({ ...config, asksLess: true });
   if (act === "daily:on") {
     // The message is on screen, so checks can start. Seeing an old one must
@@ -4502,6 +4633,7 @@ else
       setInterval(() => {
         if (!bar.isDestroyed() && bar.isVisible()) offerTask();
         answerAway();
+        answerRemote();
       }, 2000).unref();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // macOS activates the app on its first launch. That must not reveal a
