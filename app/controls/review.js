@@ -355,7 +355,7 @@ function approve(
         height: tall,
         y: Math.round(Math.max(y, Math.min(top, y + height - tall))),
       });
-      onVisible?.(true);
+      onVisible?.(true, words);
       panel.showInactive();
       ready = performance.now();
       registered =

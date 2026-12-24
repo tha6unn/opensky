@@ -67,11 +67,12 @@ test("a task is put away once, before it can start", (t) => {
   const { inbox, put, dir } = folder(t);
   put("a.task.txt", "Open Notepad.");
   const task = inbox.next();
-  assert.equal(inbox.take(task, "started"), true);
-  assert.equal(inbox.take(task, "started"), false);
+  const taken = inbox.take(task, "started");
+  assert.equal(inbox.take(task, "started"), "");
   assert.equal(inbox.next(), null);
   const [name] = fs.readdirSync(path.join(dir, "started"));
   assert.match(name, /^\d+ a\.task\.txt$/);
+  assert.equal(taken, name);
 });
 
 test("a task that changed or can't be moved doesn't start", (t) => {
@@ -79,11 +80,11 @@ test("a task that changed or can't be moved doesn't start", (t) => {
   put("a.task.txt", "Open Notepad.");
   const task = inbox.next();
   put("a.task.txt", "Delete everything.");
-  assert.equal(inbox.take(task, "started"), false);
+  assert.equal(inbox.take(task, "started"), "");
   assert.match(inbox.next().text, /Delete everything/);
   // A file where the folder should be.
   put("started", "");
-  assert.equal(inbox.take(inbox.next(), "started"), false);
+  assert.equal(inbox.take(inbox.next(), "started"), "");
   assert(fs.existsSync(path.join(dir, "a.task.txt")));
 });
 
@@ -131,4 +132,23 @@ test("“Never ask” doesn't cover a task another program wrote", () => {
   assert.equal(taskReview(task, "all"), "all");
   for (const own of [{ text: "Pay" }, null, undefined])
     assert.equal(taskReview(own, "never"), "never");
+});
+
+test("a result replaces the one before it, and a failure stays quiet", (t) => {
+  const { inbox, put, dir } = folder(t);
+  const name = "123 a.task.txt";
+  const file = path.join(dir, "results", "123 a.json");
+  const result = () => JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(inbox.report(name, "working"), true);
+  assert.equal(result().state, "working");
+  assert.equal(inbox.report(name, "reply", "x".repeat(9000)), true);
+  assert.equal(result().state, "reply");
+  assert.equal(result().text.length, 4000);
+  assert(!Number.isNaN(Date.parse(result().at)));
+  assert.deepEqual(fs.readdirSync(path.join(dir, "results")), ["123 a.json"]);
+  // Results are never offered as tasks.
+  assert.equal(inbox.next(), null);
+  fs.rmSync(path.join(dir, "results"), { recursive: true });
+  put("results", "");
+  assert.equal(inbox.report(name, "done"), false);
 });

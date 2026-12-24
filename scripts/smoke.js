@@ -112,7 +112,10 @@ const thinking = { turn: null };
     async ask(...args) {
       if (thinking.asked) {
         thinking.asked(args);
-        return this.done("Asked");
+        if (thinking.hold) return new Promise(() => {});
+        return thinking.problem
+          ? this.fail(thinking.problem)
+          : this.done("Asked");
       }
       const { turn } = thinking;
       if (!turn) return super.ask(...args);
@@ -1031,6 +1034,56 @@ app
       );
       assert.equal(fs.readdirSync(at(inbox, "started")).length, 1);
       assert.equal(fs.readdirSync(at(inbox, "declined")).length, 1);
+      const results = () =>
+        fs
+          .readdirSync(at(inbox, "results"))
+          .map((name) => fs.readFileSync(at(inbox, "results", name), "utf8"))
+          .map((text) => JSON.parse(text));
+      assert.deepEqual(
+        results().map(({ state, text }) => [state, text]),
+        [["reply", "Asked"]],
+      );
+      // A problem is written down too, and a later request isn't.
+      thinking.problem = "Synthetic problem";
+      await run('closeSheet();show("idle")');
+      bar.hide();
+      fs.writeFileSync(at(inbox, "3.task.txt"), "Third");
+      await open();
+      await check(shown);
+      await press(".pri");
+      await until(
+        () => results().some(({ text }) => /Synthetic problem/.test(text)),
+        "the problem to be written down",
+      );
+      assert(results().some(({ state }) => state === "notice"));
+      // Trying again goes on with the same task.
+      thinking.problem = "";
+      await run('sky.send("next", "retry")');
+      await until(
+        () => results().every(({ state }) => state === "reply"),
+        "the second try to be written down",
+      );
+      assert.equal(results().length, 2);
+      const before = JSON.stringify(results());
+      await send("A request of their own");
+      await until(() => asked.length === 4, "the typed request");
+      await wait(100);
+      assert.equal(JSON.stringify(results()), before);
+      thinking.hold = true;
+      await run('closeSheet();show("idle")');
+      bar.hide();
+      fs.writeFileSync(at(inbox, "4.task.txt"), "Fourth");
+      await open();
+      await check(shown);
+      await press(".pri");
+      await until(() => asked.length === 5, "the fourth task");
+      assert(results().some(({ state }) => state === "working"));
+      await run('sky.send("stop")');
+      await until(
+        () => results().some(({ state }) => state === "stopped"),
+        "Stop to be written down",
+      );
+      thinking.hold = false;
       thinking.asked = null;
       await run('closeSheet();show("idle")');
       console.log("A task from the folder waits for a person to start it");

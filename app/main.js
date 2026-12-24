@@ -285,6 +285,11 @@ const status = (text) => {
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 function end(kind, data) {
+  report(
+    kind,
+    kind === "notice" ? [data.title, data.text].join("\n") : data || "",
+  );
+  reporting = "";
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
@@ -306,6 +311,7 @@ const trace = (text, values) => {
 let request,
   acted = false;
 function rememberRequest(text) {
+  leaveTask();
   request = {
     text,
     number: numberCommand(text, numbers.active, config.language),
@@ -601,7 +607,10 @@ const guard = new Guard({
           answered = { why, question, effect: proposal.kind };
         },
         onStop: () => stop(),
-        onVisible: (visible) => {
+        onVisible: (visible, words) => {
+          if (visible)
+            report("asking", [words.title, words.details].join("\n"));
+          else report("working");
           ui("review", visible);
           visibility.review(visible);
         },
@@ -757,6 +766,16 @@ let task = null;
 // Each showing has its own number. A button under an earlier text can't start
 // a later one.
 let taskSequence = 0;
+// The task that's running, whose result is being written down. Anything that
+// takes its place before it ended has stopped it.
+let reporting = "";
+function report(state, words) {
+  if (reporting) inbox.report(reporting, state, words);
+}
+function leaveTask() {
+  report("stopped");
+  reporting = "";
+}
 const sameTask = (a, b) => a?.id === b?.id && a?.text === b?.text;
 function offerTask(again) {
   if (!inbox.folder || !config.onboarded || setup?.active) return false;
@@ -789,7 +808,8 @@ function answerTask(act, shown) {
       return end("note", tr(lostWindow));
   }
   const start = act === "task:start";
-  if (!inbox.take(chosen, start ? "started" : "declined")) {
+  const name = inbox.take(chosen, start ? "started" : "declined");
+  if (!name) {
     const now = inbox.next();
     if (now && !sameTask(now, chosen)) return offerTask(true);
     return end("notice", {
@@ -802,7 +822,7 @@ function answerTask(act, shown) {
   }
   task = null;
   if (!start) return offerTask();
-  request = { text: chosen.text, inbox: true };
+  request = { text: chosen.text, inbox: name };
   return run(chosen.text);
 }
 // What the bar mentions when it has nothing else to say, one at a time. That it
@@ -1936,6 +1956,7 @@ function cancel({ keepWarm = true } = {}) {
 }
 function stop(message = "") {
   const blocked = message && guard.blocked && guard.reason;
+  if (!message) leaveTask();
   windowOnly.clear();
   candidate = undefined;
   forgetLesson();
@@ -1964,6 +1985,7 @@ function stop(message = "") {
     request = null;
     end("notice", unsure(tr, blocked, false));
   } else if (message) problem(message);
+  leaveTask();
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
@@ -3507,6 +3529,7 @@ async function startListening(requested, automatic) {
     });
   if (requested !== epoch) return;
   request = undefined;
+  leaveTask();
   driver.beginInput?.();
   guard.access.warm?.();
   const client = connect();
@@ -3891,6 +3914,7 @@ async function computerCommand(task) {
 ipcMain.on("command", (event, input, editor) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
+  leaveTask();
   if (waylandOnly) return waylandCommand(event, input);
   const handled = manageLearning(input, editor);
   if (handled) return handled;
@@ -4008,6 +4032,9 @@ async function run(input, command) {
     setup.open("ai");
     return;
   }
+  // Carry on and Try again go on with the same task.
+  reporting = request?.inbox || "";
+  report("working");
   if (live) live.interrupt();
   else cancel();
   watchEscape();
@@ -4130,6 +4157,7 @@ function windowFor(file, options) {
   return win;
 }
 function cleanup() {
+  leaveTask();
   clearThinkingBar();
   visibility?.cancelFocus?.();
   browser.close();

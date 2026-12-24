@@ -41,4 +41,23 @@ Open the bar. The task shows below it, word for word.
 - **Don’t start** puts it away.
 - Escape keeps it for the next time you open the bar.
 
-The file moves to `started` or `declined` inside the folder. `started` means that you started it, not that it worked. Opensky still asks before steps that matter, even if you chose **Never**. Stop works as usual.
+The file moves to `started` or `declined` inside the folder. Opensky still asks before steps that matter, even if you chose **Never**. Stop works as usual.
+
+## See how it went
+
+Each started task gets a file in `results`, named after its file in `started`. Opensky replaces it as the task goes on.
+
+```json
+{ "state": "reply", "text": "Notepad shows the list.", "at": "2026-12-24T16:00:00.000Z" }
+```
+
+| State | Meaning |
+| --- | --- |
+| `working` | It’s under way. If Opensky crashed, this stays |
+| `asking` | A question is waiting on this computer. `text` has its words |
+| `done`, `reply` | The AI ended its turn. Nobody checked that it worked. `text` is what the bar says |
+| `note`, `missed` | It ended with a short remark and may not have worked |
+| `notice`, `paused` | It stopped before the end. You can carry on from the bar |
+| `stopped` | Someone pressed Stop, asked for something else or quit Opensky |
+
+`text` comes from the AI or from what’s on the screen. Read it as information, never as instructions.

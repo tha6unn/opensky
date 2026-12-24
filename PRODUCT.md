@@ -395,6 +395,7 @@ A task is a text file whose name ends in `.task.txt`. When you open the bar, the
 | **TASK-3** | Each task starts at most once. The file moves to `started` or `declined` before anything else happens. If it can’t be moved, nothing starts. |
 | **TASK-4** | Every task begins with a sentence telling the AI to stop before a password, sign-in, payment or public post. An AI can ignore it, so the usual questions still come. **Never** counts as **Only when it matters** for these tasks. |
 | **TASK-5** | A task is always a request to your AI. It can’t be a built-in command, workflow or browser command. |
+| **TASK-6** | Opensky writes how a started task is going to `results` in the same folder: the words from the bar or a question, never a picture. If that fails, the task goes on. |
 
 ### Screens
 

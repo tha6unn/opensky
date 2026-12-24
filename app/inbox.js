@@ -7,6 +7,7 @@ const { visible } = require("./controls/question");
 // Distinctive, so a folder with other files in it is left alone.
 const named = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,80}\.task\.txt$/u;
 const largest = 8000;
+const longest = 4000;
 // It comes first, so a task never matches a built-in command, a workflow or a
 // browser command. Those skip the AI, and some of them skip the questions.
 const rule =
@@ -57,14 +58,37 @@ class Inbox {
   }
 
   // Put the file away before anything starts, so a task can never run twice.
-  // It must still say what the person read.
+  // It must still say what the person read. Returns the name it got.
   take(task, place) {
-    if (this.read(task.id)?.text !== task.text) return false;
+    if (this.read(task.id)?.text !== task.text) return "";
     try {
       const folder = path.join(this.folder, place);
       fs.mkdirSync(folder, { recursive: true });
       const from = path.join(this.folder, task.id);
-      fs.renameSync(from, path.join(folder, Date.now() + " " + task.id));
+      const name = Date.now() + " " + task.id;
+      fs.renameSync(from, path.join(folder, name));
+      return name;
+    } catch {
+      return "";
+    }
+  }
+
+  // Tell the program that wrote a task how it's going. It only gets the words
+  // the bar or a question shows, never a picture. A full disk or a file that's
+  // being read must not get in the way of the task.
+  report(name, state, words = "") {
+    const folder = path.join(this.folder, "results");
+    const file = path.join(folder, name.replace(/\.task\.txt$/, "") + ".json");
+    const data = JSON.stringify({
+      state,
+      text: String(words).slice(0, longest),
+      at: new Date().toISOString(),
+    });
+    try {
+      fs.mkdirSync(folder, { recursive: true });
+      const staged = file + ".part";
+      fs.writeFileSync(staged, data, { mode: 0o600 });
+      fs.renameSync(staged, file);
       return true;
     } catch {
       return false;
