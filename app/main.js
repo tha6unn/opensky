@@ -868,8 +868,9 @@ function answerPhone(act, shown) {
       }),
   );
 }
-// Someone at the computer goes first, and a locked one can't be used.
-const unattended = () =>
+// A locked computer can't be used. An answer from a file also waits until
+// nobody uses this one. A phone's owner approved it just now, so that doesn't.
+const unattended = (states = ["idle"]) =>
   idleDisplay() &&
   !voice &&
   !lesson &&
@@ -877,7 +878,7 @@ const unattended = () =>
   !windowOnly.active &&
   configured() &&
   !bar.isDestroyed() &&
-  powerMonitor.getSystemIdleState(60) === "idle";
+  states.includes(powerMonitor.getSystemIdleState(60));
 function answerRemote() {
   if (!introduce()) return;
   const { on, since, until } = awayMode;
@@ -899,7 +900,7 @@ function answerRemote() {
     endAway();
   }
   if (!awayMode.on) return remote.drop();
-  if (!unattended()) return;
+  if (!unattended(["idle", "active"])) return;
   const answer = remote.next(["start", "carry"]);
   if (!answer) return;
   remote.take(answer);

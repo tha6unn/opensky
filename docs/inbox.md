@@ -75,6 +75,8 @@ $env:OPENSKY_APPROVALS_APP = "https://<your app>"
 
 Choose **Pair a phone** in Opensky’s menu, tap **Pair this phone** in the app and compare the codes. From then on, `answer.json` can only stop a task.
 
+While away mode is on, an approved task starts within seconds, even if you just used the computer. Let go of the keyboard first: typing or clicking pauses the task.
+
 ## See how it went
 
 Each started task gets a file in `results`, named after its file in `started`. Opensky replaces it as the task goes on.

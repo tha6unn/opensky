@@ -210,11 +210,16 @@ let menuOwner;
     return apply.apply(this, args);
   };
 }
-// The app looks in the task folder every 2 seconds. Look more often here.
+// The app looks in the task folder every 2 seconds. `folder.often` makes it
+// look more often, for the steps that wait for it many times.
+const folder = { often: false };
 {
   const real = globalThis.setInterval;
-  globalThis.setInterval = (work, ms, ...rest) =>
-    real(work, ms === 2000 ? 200 : ms, ...rest);
+  globalThis.setInterval = (work, ms, ...rest) => {
+    if (ms !== 2000) return real(work, ms, ...rest);
+    let count = 0;
+    return real(() => (folder.often || ++count % 10 === 0) && work(), 200);
+  };
 }
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
@@ -1161,6 +1166,7 @@ app
       };
       const menu = (id) =>
         require("../app/presence").Presence.prototype.pick.call(menuOwner, id);
+      folder.often = true;
       approve("Fifth");
       await wait(2300);
       assert.equal(asked.length, 5);
@@ -1255,6 +1261,14 @@ app
         Buffer.concat([authenticator, sha(client)]),
         pair.privateKey,
       );
+      menu("away:on");
+      await wait(50);
+      approve("From a file");
+      await wait(600);
+      assert.equal(asked.length, 8);
+      // Someone used the computer just now. The phone's approval starts anyway,
+      // but never on a locked one.
+      use = "locked";
       service.reply = {
         answers: [
           {
@@ -1272,11 +1286,11 @@ app
           },
         ],
       };
-      menu("away:on");
-      await wait(50);
-      // The file is looked at first, so it would have started first.
-      approve("From a file");
-      await until(() => asked.length === 9, "the task from the phone", 15);
+      const calls = service.calls.length;
+      await until(() => service.calls.length > calls + 1, "the approval", 15);
+      assert.equal(asked.length, 8);
+      use = "active";
+      await until(() => asked.length === 9, "the task from the phone", 2);
       service.reply = {};
       fs.rmSync(at(inbox, "5.task.txt"));
       assert.match(asked[8], /From the phone$/);
@@ -1289,6 +1303,7 @@ app
         15,
       );
       menu("away:off");
+      folder.often = false;
       powerMonitor.getSystemIdleState = idle;
       thinking.asked = null;
       await run('closeSheet();show("idle")');

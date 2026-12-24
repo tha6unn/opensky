@@ -143,7 +143,7 @@ class Remote {
     const now = this.now();
     const pairing = now < this.pairing;
     if (!this.on || this.busy || (!pairing && !this.paired)) return;
-    const pause = pairing ? 3000 : away ? 10000 : 60000;
+    const pause = pairing ? 3000 : away ? 5000 : 60000;
     // The phone hears at once that away mode began or ended.
     if (away === this.told && now - this.asked < pause) return;
     this.asked = now;
