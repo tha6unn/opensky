@@ -101,6 +101,13 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     // Where each window is, in pixels. Unset, Windows doesn't say.
     frameOf: (window) => state.places?.[window] ?? null,
     desktop: (window) => window === "desktop",
+    shift: (window, dx, dy) => {
+      (state.shifts ??= []).push([window, dx, dy]);
+      const place = state.places[window];
+      state.places[window] = { ...place, x: place.x + dx, y: place.y + dy };
+      state.onShift?.();
+      return true;
+    },
     cursorPixels: () => state.at ?? { x: 500, y: 500 },
     monitorPixels: (estimate) => state.pixels ?? estimate,
     move() {},
@@ -278,16 +285,21 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
         point: (text) => guard.point(text),
         shared: () => shared().id,
         cancel: () => cancel(),
+        fromFolder: (yes = true) =>
+          (request = { text: "task", ...(yes && { inbox: "1.task.txt" }) }),
         place: () => followScreen(),
         reads() {
           guard.access.focus = async () => state.focused?.();
         },
         // Like an AI's answer to the picture it was just given.
         async bound(steps) {
+          return (await this.bind())(steps);
+        },
+        async bind() {
           await this.look();
           return bindScreen(await guard.read(), {
             guard, act, shared, reviewing, reviewCount, media, patchMatches,
-          })(steps);
+          });
         },
         see(background, working) {
           live = null;
@@ -1280,6 +1292,86 @@ test("an app that opens on the other screen is where the work goes on", async (t
     assert.equal(desk.api.shared(), touched ? 2 : 1);
     // Either way, the AI looks before anything is typed there.
     assert.deepEqual(desk.sent, []);
+  }
+});
+
+// A task from the folder is under way, and the AI saw the first screen.
+async function away(t, frame) {
+  const desk = automatic(t);
+  desk.api.fromFolder();
+  desk.places.calculator = frame;
+  desk.front = "notepad.exe";
+  desk.barFocused = false;
+  desk.api.cancel();
+  await desk.api.place();
+  assert.equal(desk.api.shared(), 1);
+  return desk;
+}
+const split = { x: 600, y: 100, width: 800, height: 700 };
+
+test("a task from the folder moves a window that hangs between two screens", async (t) => {
+  const desk = await away(t, split);
+  desk.front = "calculator";
+  const result = await desk.api.bound([type]);
+  assert.match(result, /Nothing was sent/);
+  assert.deepEqual(desk.shifts, [["calculator", -400, 0]]);
+  assert.deepEqual(desk.sent, []);
+  // The AI looked again and gives the same step.
+  await desk.api.bound([type]);
+  assert.deepEqual(
+    desk.sent.map(([, key]) => key),
+    ["h", "i"],
+  );
+  assert.equal(desk.sent[0][0], "calculator");
+  assert.equal(desk.shifts.length, 1);
+});
+
+test("a task from the folder goes on where the window in use is", async (t) => {
+  const desk = await away(t, { ...split, x: 1100 });
+  desk.front = "calculator";
+  assert.match(await desk.api.bound([type]), /Nothing was sent/);
+  assert.equal(desk.api.shared(), 2);
+  assert.equal(desk.shifts, undefined);
+  await desk.api.bound([type]);
+  assert.deepEqual(
+    desk.sent.map(([, key]) => key),
+    ["h", "i"],
+  );
+});
+
+test("Opensky leaves a split window alone unless a task from the folder needs it", async (t) => {
+  for (const change of [
+    (desk) => desk.api.fromFolder(false),
+    (desk) => desk.api.selectScreen(1),
+    (desk) => (desk.places.calculator = { ...split, width: 1200 }),
+    (desk) => (desk.driver.shift = () => false),
+  ]) {
+    const desk = await away(t, split);
+    await change(desk);
+    desk.sent.length = 0;
+    desk.barFocused = false;
+    desk.front = "calculator";
+    await assert.rejects(desk.api.bound([type]), /Paused/);
+    assert.equal(desk.shifts, undefined);
+    assert.deepEqual(desk.sent, []);
+  }
+});
+
+test("a person who clicks or types keeps the window where it is", async (t) => {
+  for (const what of ["clicks", "strokes"]) {
+    const desk = await away(t, split);
+    desk.front = "calculator";
+    const act = await desk.api.bind();
+    desk[what]++;
+    await assert.rejects(act([type]), /Paused/);
+    assert.equal(desk.shifts, undefined);
+    // While it moves, nothing more happens either.
+    const later = await away(t, split);
+    later.front = "calculator";
+    later.onShift = () => later[what]++;
+    await assert.rejects(later.api.bound([type]), /Paused/);
+    assert.equal(later.shifts.length, 1);
+    assert.deepEqual([...desk.sent, ...later.sent], []);
   }
 });
 

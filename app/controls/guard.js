@@ -494,6 +494,7 @@ class Guard {
   // Without an answer from that moment, the whole screen has to look the same.
   // `hands` is how often the person had clicked and pressed a key just before.
   saw(frame, hands) {
+    this.seen = hands;
     const { sights } = this;
     if (frame) {
       this.newest = frame;

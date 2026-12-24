@@ -2,6 +2,36 @@
 // lasts until quit. Keep it separate from saved preferences: the same display ID
 // on another day can mean a different screen.
 const missing = "Choose a screen in Settings → More.";
+// Whether all of a window is on this area.
+const holds = (area, frame) =>
+  frame.x >= area.x &&
+  frame.y >= area.y &&
+  frame.x + frame.width <= area.x + area.width &&
+  frame.y + frame.height <= area.y + area.height;
+// The shortest way to get all of a window onto one of these areas, preferring
+// the one that shows most of it. Undefined if it's too big for each of them.
+function ontoScreen(frame, areas) {
+  const shown = (area) =>
+    ["x", "y"].reduce((product, start) => {
+      const size = start === "x" ? "width" : "height";
+      const end = Math.min(
+        frame[start] + frame[size],
+        area[start] + area[size],
+      );
+      return product * Math.max(0, end - Math.max(frame[start], area[start]));
+    }, 1);
+  const [area] = areas
+    .filter((a) => frame.width <= a.width && frame.height <= a.height)
+    .filter(shown)
+    .sort((a, b) => shown(b) - shown(a));
+  if (!area) return;
+  const by = (start, size) =>
+    Math.min(
+      Math.max(frame[start], area[start]),
+      area[start] + area[size] - frame[size],
+    ) - frame[start];
+  return { x: by("x", "width"), y: by("y", "height") };
+}
 class WorkScreen {
   constructor(screen, { x11 = false } = {}) {
     this.screen = screen;
@@ -164,4 +194,4 @@ function createShare(find) {
   };
 }
 
-module.exports = { createShare, primarySource, WorkScreen };
+module.exports = { createShare, holds, ontoScreen, primarySource, WorkScreen };

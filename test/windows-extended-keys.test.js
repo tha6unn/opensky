@@ -9,6 +9,7 @@ const geometry = {
   GetSystemMetrics: (index) => [-2560, -720, 4480, 2160][index - 76],
   ClipCursor: () => 1,
   GetWindowRect: () => 0,
+  SetWindowPos: () => 1,
   DwmGetWindowAttribute: () => 1,
   IsWindowVisible: () => 1,
   IsIconic: () => 0,
@@ -20,7 +21,7 @@ const geometry = {
 };
 const user32 = {
   func: (signature) =>
-    /GetCursorPos|MonitorFromRect|GetMonitorInfoW|GetSystemMetrics|ClipCursor|GetWindowRect|DwmGet|IsWindowVisible|IsIconic|GetClassNameW|GetTopWindow|GetWindow\(|GetWindowLongW|GetWindowThreadProcessId|GetKeyboardLayout|MapVirtualKeyExW|GetGUIThreadInfo/.test(
+    /GetCursorPos|MonitorFromRect|GetMonitorInfoW|GetSystemMetrics|ClipCursor|GetWindowRect|SetWindowPos|DwmGet|IsWindowVisible|IsIconic|GetClassNameW|GetTopWindow|GetWindow\(|GetWindowLongW|GetWindowThreadProcessId|GetKeyboardLayout|MapVirtualKeyExW|GetGUIThreadInfo/.test(
       signature,
     )
       ? (...args) => geometry[signature.match(/\w+(?=\()/)[0]](...args)
@@ -254,6 +255,21 @@ test("the monitor and cursor use signed pixel coordinates and reject stale displ
   assert.throws(() => driver.monitorPixels(estimate, 1.5), /Display changed/);
   geometry.GetCursorPos = () => 0;
   assert.throws(() => driver.cursorPixels(), /pointer|target/i);
+});
+
+test("moving a window keeps its size and never takes the keyboard", (t) => {
+  t.after(() => {
+    geometry.GetWindowRect = () => 0;
+    geometry.SetWindowPos = () => 1;
+  });
+  const calls = [];
+  geometry.SetWindowPos = (...args) => calls.push(args);
+  assert.equal(driver.shift({}, 5, 5), false);
+  // The invisible border moves along, so this starts from the outer frame.
+  geometry.GetWindowRect = (_, rect) =>
+    [-8, 20, 792, 620].forEach((n, i) => rect.writeInt32LE(n, i * 4)) ?? 1;
+  assert.equal(driver.shift({}, -100, 7), true);
+  assert.deepEqual(calls[0].slice(1), [null, -108, 27, 0, 0, 0x4215]);
 });
 
 test("a maximized window ends at the edge of its display", (t) => {

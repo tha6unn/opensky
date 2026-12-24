@@ -43,6 +43,8 @@ Open the bar. The task shows below it, word for word.
 
 The file moves to `started` or `declined` inside the folder. Opensky still asks before steps that matter, even if you chose **Never**. Stop works as usual.
 
+On Windows with several screens, Opensky can move the window it needs if it hangs between two of them. It pauses instead if you click or type, or if you chose a screen in Settings.
+
 ## See how it went
 
 Each started task gets a file in `results`, named after its file in `started`. Opensky replaces it as the task goes on.

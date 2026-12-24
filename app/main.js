@@ -158,7 +158,7 @@ const {
   reviewCount,
 } = require("./controls/review");
 const { paste } = require("./paste");
-const { createShare, WorkScreen } = require("./share");
+const { createShare, holds, ontoScreen, WorkScreen } = require("./share");
 const { Login, LOGIN_FLAG } = require("./login");
 const { trustSystem } = require("./certificates");
 const { followSystemProxy, followProxy } = require("./proxy");
@@ -1946,6 +1946,62 @@ async function followedStep(action, { hand, atApp }) {
   }
   return false;
 }
+// Nobody may be there to click a window during a task from the folder. If it
+// hangs between two screens, move it onto one where it fits, and go on where it
+// is. Sends no input. The AI has to look again before its next step.
+async function settleWindow(signal, since) {
+  const untouched = () => {
+    const now = guard.hands();
+    return (
+      !bar.isFocused() &&
+      !driver.typing() &&
+      !driver.pressing() &&
+      ["clicks", "strokes"].every(
+        (k) =>
+          since?.[k] != null &&
+          now[k] != null &&
+          now[k] - since[k] <= (since.own?.[k] ?? 0),
+      )
+    );
+  };
+  if (!untouched()) return false;
+  const window = await inFront(() => signal.throwIfAborted());
+  if (!window || driver.desktop(window) || driver.passing(window)) return false;
+  let moved = false;
+  for (let i = 0; i < 4; i++) {
+    signal.throwIfAborted();
+    // Someone who does anything meanwhile decides where the work goes.
+    if (!untouched() || driver.active() !== window) return false;
+    const frame = driver.frameOf(window);
+    if (!frame) return false;
+    const inside = workScreen
+      .all()
+      .find((display) => holds(areaOf(display), frame));
+    if (inside) {
+      if (workOn(inside)) return true;
+      if (moved) guard.moved();
+      return moved;
+    }
+    const shift = i < 3 && ontoScreen(frame, workScreen.all().map(roomOn));
+    if (!shift || !driver.shift(window, shift.x, shift.y)) return false;
+    moved = true;
+    // The size can change on a screen with another scale. Then look once more.
+    await delay(200);
+  }
+  return false;
+}
+// A display without its taskbar, in the units of a window.
+function roomOn(display) {
+  const area = areaOf(display);
+  const { bounds, workArea = bounds, scaleFactor = 1 } = display;
+  const inset = (n) => Math.ceil(n * scaleFactor);
+  return {
+    x: area.x + inset(workArea.x - bounds.x),
+    y: area.y + inset(workArea.y - bounds.y),
+    width: area.width - inset(bounds.width - workArea.width),
+    height: area.height - inset(bounds.height - workArea.height),
+  };
+}
 function cancel({ keepWarm = true } = {}) {
   clearThinkingBar();
   browser.cancel();
@@ -2629,6 +2685,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
     // On Linux, the shared pointer is Opensky's until this step is done.
     steering = false;
   let atApp,
+    // How often the person had clicked and typed, for the AI's picture and then
+    // for each step.
+    since = guard.seen,
     typedIn,
     returned,
     last = await position(),
@@ -2675,13 +2734,14 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   };
   // The work went on to another screen. An AI hasn't seen it yet, so it looks
   // before the next step. A workflow finds its next button there by itself.
-  const relocated = (index) => {
+  const relocated = (index, before = false) => {
     if (inputDisplay) inputDisplay = shared();
     bounds = area();
     if (!checkCapture) return false;
-    result =
-      "The window is on another display now, and the next image shows that display." +
-      (index + 1 < steps.length ? " Remaining actions were skipped." : "");
+    result = before
+      ? "Nothing was sent for this action. The window in use wasn't all on the display in the image. The next image shows where it is now. This action and any after it were skipped."
+      : "The window is on another display now, and the next image shows that display." +
+        (index + 1 < steps.length ? " Remaining actions were skipped." : "");
     return true;
   };
   for (const [index, step] of steps.entries()) {
@@ -2714,6 +2774,19 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
       if (mac && a !== "open" && !trusted()) throw Error(needsAccess);
       away = !pointed && (await screenForInput(signal));
       signal.throwIfAborted();
+      // A button that shows can still be pressed in a window behind.
+      if (
+        windows &&
+        request?.inbox &&
+        checkCapture &&
+        !voice &&
+        workScreen.automatic &&
+        (away == null || (away && a !== "click")) &&
+        (await settleWindow(signal, since))
+      ) {
+        relocated(index, true);
+        break;
+      }
       // On Linux there's only one pointer, and no way to press a button in a
       // window behind the one in use.
       if (away == null || (away && linux)) throw Error(needsFocus);
@@ -2840,6 +2913,7 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
           .slice(index + 1)
           .find(({ action }) => action === "type" || action === "press"),
       };
+      since = hand;
     };
     const clicking = async (place) => {
       if (before.confirm) await before.confirm(place);

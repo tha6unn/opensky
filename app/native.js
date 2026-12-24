@@ -282,6 +282,15 @@ function windows() {
       }
       return null;
     },
+    // Move a window by this many pixels. It keeps its size, its place in the
+    // stack and the keyboard. Windows doesn't wait for an app that hangs.
+    shift(window, dx, dy) {
+      const rect = Buffer.alloc(16);
+      if (!window || !outer(window, rect)) return false;
+      const { x, y } = rectangle(rect);
+      // NOSIZE, NOZORDER, NOACTIVATE, NOOWNERZORDER and ASYNCWINDOWPOS
+      return !!place(window, null, x + dx, y + dy, 0, 0, 0x4215);
+    },
     typing: () => windowsTyping(held),
     beginInput: keyboard.begin,
     keyStuck: keyboard.stuck,

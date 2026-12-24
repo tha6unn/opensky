@@ -39,7 +39,13 @@ require.cache[koffi] = {
   exports: { load: () => user32 },
 };
 const { primaryScreen, screenNumber } = require("../app/native");
-const { createShare, primarySource, WorkScreen } = require("../app/share");
+const {
+  createShare,
+  holds,
+  ontoScreen,
+  primarySource,
+  WorkScreen,
+} = require("../app/share");
 const { twoScreens } = require("../scripts/screen-fixture");
 
 const source = (id, display_id = "") => ({ id, display_id, name: id });
@@ -82,6 +88,24 @@ test("the main screen is shared even when Windows leaves its name out", () => {
     primarySource(ten, 42, () => 1),
     ten[1],
   );
+});
+
+test("a window moves the shortest way onto a screen where all of it fits", () => {
+  // The displays of a real desk: a 4K screen to the left, and lower.
+  const main = { x: 0, y: 0, width: 2880, height: 1704 };
+  const left = { x: -3840, y: 390, width: 3840, height: 2064 };
+  const window = { x: -600, y: 438, width: 1332, height: 2016 };
+  // It's too tall for the main one.
+  assert.deepEqual(ontoScreen(window, [main, left]), { x: -732, y: 0 });
+  const small = { ...window, height: 900 };
+  assert.deepEqual(ontoScreen(small, [main, left]), { x: 600, y: 0 });
+  const huge = { ...window, width: 5000 };
+  assert.equal(ontoScreen(huge, [main, left]), undefined);
+  // Nothing of it shows on either.
+  const lost = { ...small, y: 9000 };
+  assert.equal(ontoScreen(lost, [main, left]), undefined);
+  assert.ok(holds(left, { ...window, x: -1332 }));
+  assert.ok(!holds(left, window));
 });
 
 test("a screen that names its display wins, and one screen needs no name", () => {
