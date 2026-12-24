@@ -186,6 +186,16 @@ app.whenReady().then(() => {
     });
   };
 });
+// The app keeps its menu to itself. Remember which one it made.
+let menuOwner;
+{
+  const { Presence } = require("../app/presence");
+  const { apply } = Presence.prototype;
+  Presence.prototype.apply = function (...args) {
+    menuOwner = this;
+    return apply.apply(this, args);
+  };
+}
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 app
@@ -1056,6 +1066,8 @@ app
         "the problem to be written down",
       );
       assert(results().some(({ state }) => state === "notice"));
+      // It's written down just before the bar says so.
+      await check('$("sheet").textContent.includes("Synthetic problem")');
       // This fits once the bar has grown, but not while it's still narrow.
       // There's nothing to scroll then, so it must be ready to start.
       await run('closeSheet();show("idle")');
@@ -1112,6 +1124,69 @@ app
         "Stop to be written down",
       );
       thinking.hold = false;
+      await run('closeSheet();show("idle")');
+      bar.hide();
+      // Away mode, once a person chose it in the menu.
+      const { powerMonitor } = require("electron");
+      const idle = powerMonitor.getSystemIdleState;
+      let use = "active";
+      powerMonitor.getSystemIdleState = () => use;
+      const answer = at(inbox, "answer.json");
+      const approve = (text) => {
+        fs.writeFileSync(at(inbox, "5.task.txt"), text);
+        const sha256 = require("node:crypto").hash("sha256", text);
+        const value = { act: "start", name: "5.task.txt", sha256 };
+        fs.writeFileSync(answer, JSON.stringify(value));
+      };
+      const menu = (id) =>
+        require("../app/presence").Presence.prototype.pick.call(menuOwner, id);
+      approve("Fifth");
+      await wait(2300);
+      assert.equal(asked.length, 5);
+      menu("away:on");
+      await wait(50);
+      approve("Fifth");
+      for (use of ["active", "locked"]) {
+        await wait(2300);
+        assert.equal(asked.length, 5);
+      }
+      use = "idle";
+      await until(() => asked.length === 6, "the approved task");
+      assert.match(asked[5], /Fifth$/);
+      assert(!fs.existsSync(answer));
+      assert(!bar.isFocused());
+      // It paused, and they answer that too. Only for that task, and once.
+      const reply = (value) => fs.writeFileSync(answer, JSON.stringify(value));
+      const name = fs
+        .readdirSync(at(inbox, "started"))
+        .find((name) => name.endsWith(" 5.task.txt"));
+      thinking.problem = "Synthetic problem";
+      approve("Sixth");
+      await until(() => asked.length === 7, "the next approved task");
+      await check('$("sheet").textContent.includes("Synthetic problem")');
+      reply({ act: "carry", name });
+      await wait(2300);
+      assert.equal(asked.length, 7);
+      const paused = fs
+        .readdirSync(at(inbox, "started"))
+        .filter((name) => name.endsWith(" 5.task.txt"))
+        .sort()
+        .at(-1);
+      thinking.hold = true;
+      reply({ act: "carry", name: paused });
+      await until(() => asked.length === 8, "the task to carry on");
+      assert.match(asked[7], /^Carry on[^]*Sixth$/);
+      reply({ act: "stop" });
+      const result = paused.replace(".task.txt", ".json");
+      await until(
+        () =>
+          JSON.parse(fs.readFileSync(at(inbox, "results", result))).state ===
+          "stopped",
+        "the answer to stop it",
+      );
+      thinking.hold = false;
+      menu("away:off");
+      powerMonitor.getSystemIdleState = idle;
       thinking.asked = null;
       await run('closeSheet();show("idle")');
       console.log("A task from the folder waits for a person to start it");

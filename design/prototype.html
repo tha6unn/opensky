@@ -4109,7 +4109,7 @@
             : S.mode === "idle" && off("mic")
               ? "blocked"
               : S.mode
-        ] || ["Ready", "#4fe0b0"];
+        ] || [S.away === "on" ? "Away until 11:40 PM" : "Ready", "#4fe0b0"];
       function places() {
         const d = S.step === "daily",
           [t, f] = state(),
@@ -4157,6 +4157,9 @@
             : busy || off("mic")
               ? ""
               : it("mic", "Start listening")) +
+          (S.away
+            ? it("away", S.away === "on" ? "End away mode" : "Start away mode")
+            : "") +
           "<hr>" +
           it("settings", "Settings…", mac() ? "⌘ ," : "") +
           (k === "tray" ? it("upd", "Check for updates") : "") +
@@ -6095,6 +6098,26 @@
               "Windows tray menu",
               "The same menu, above the taskbar.",
               () => mode("traymenu"),
+              "win",
+            ],
+            [
+              "menu-away",
+              "Menu with a task folder",
+              "Only with a task folder. Away mode starts tasks they approve elsewhere.",
+              () => {
+                S.away = "off";
+                mode("traymenu");
+              },
+              "win",
+            ],
+            [
+              "menu-away-on",
+              "Menu in away mode",
+              "It says when away mode ends.",
+              () => {
+                S.away = "on";
+                mode("traymenu");
+              },
               "win",
             ],
             [

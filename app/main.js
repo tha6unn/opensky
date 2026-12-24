@@ -110,6 +110,7 @@ const { OnDevice } = require("./on-device");
 const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { Inbox, shown, taskReview } = require("./inbox");
+const { Away } = require("./away");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
@@ -293,6 +294,7 @@ function end(kind, data) {
     kind,
     kind === "notice" ? [data.title, data.text].join("\n") : data || "",
   );
+  halted = ["notice", "paused"].includes(kind) ? reporting : "";
   reporting = "";
   ui("end", {
     kind,
@@ -316,6 +318,8 @@ let request,
   acted = false;
 function rememberRequest(text) {
   leaveTask();
+  // They're back.
+  endAway();
   request = {
     text,
     number: numberCommand(text, numbers.active, config.language),
@@ -776,6 +780,60 @@ let reporting = "";
 function report(state, words) {
   if (reporting) inbox.report(reporting, state, words);
 }
+// The task that stopped before its end, and can carry on.
+let halted = "";
+// Someone who's away can only answer after turning this on in the menu.
+const awayMode = new Away(inbox);
+let awayUntil = 0;
+function endAway() {
+  if (awayMode.end()) showAway();
+}
+function showAway() {
+  awayUntil = awayMode.until;
+  presence?.refresh();
+}
+function answerAway() {
+  const answer = awayMode.read();
+  if (awayUntil !== awayMode.until) showAway();
+  if (!answer) return;
+  const { act, name, task: chosen } = answer;
+  if (act === "stop") {
+    if (awayMode.take()) stop();
+    return;
+  }
+  // Someone at the computer goes first, and a locked one can't be used.
+  if (
+    !idleDisplay() ||
+    voice ||
+    lesson ||
+    setup?.active ||
+    windowOnly.active ||
+    !configured() ||
+    bar.isDestroyed() ||
+    powerMonitor.getSystemIdleState(60) !== "idle"
+  )
+    return;
+  if (act === "carry") {
+    if (name !== halted || request?.inbox !== name) return;
+    if (!awayMode.take()) return;
+    showWaiting();
+    return void goOn("carry");
+  }
+  if (!awayMode.take()) return;
+  const started = inbox.take(chosen, "started");
+  if (!started) return;
+  task = null;
+  showWaiting();
+  request = { text: chosen.text, inbox: started };
+  return run(chosen.text);
+}
+// Show the bar and its Stop button without taking the keyboard.
+function showWaiting() {
+  if (bar.isVisible()) return;
+  noteWindow();
+  if (visibility) visibility.parked = false;
+  bar.showInactive();
+}
 function leaveTask() {
   report("stopped");
   reporting = "";
@@ -803,6 +861,7 @@ function offerTask(again) {
 }
 function answerTask(act, shown) {
   if (busy || voice || lesson || reviewing()) return;
+  endAway();
   const chosen = task;
   if (chosen?.shown !== shown) return void offerTask(true);
   if (act === "task:start") {
@@ -1459,6 +1518,7 @@ function presenceState() {
     updateReady: !!updates.ready,
     settings: !waylandOnly,
     text: tr("Ready"),
+    away: inbox.folder && config.onboarded ? awayMode.on : undefined,
   };
   if (waylandOnly) return state;
   const off = (text, label, id) =>
@@ -1476,13 +1536,25 @@ function presenceState() {
     state.listening = undefined;
   } else if (mac && (input !== "ready" || screen !== "ready"))
     off("Some access is off", tr("Turn on access"), "access");
+  else if (state.away)
+    state.text = tr("Away until {time}", {
+      time: new Date(awayMode.until).toLocaleTimeString(locale, {
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    });
   return state;
 }
 function applyPresence() {
   presence.apply(config.show || "both");
 }
 function choose(id) {
-  if (id === "stop") return stop();
+  if (id === "stop") {
+    endAway();
+    return stop();
+  }
+  if (id === "away:on") return void (awayMode.start() && showAway());
+  if (id === "away:off") return endAway();
   if (id === "quit") return app.quit();
   if (id === "updates") return checkForUpdates();
   if (id === "setup") return open();
@@ -1765,6 +1837,7 @@ function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
       const now = Date.now();
+      endAway();
       if (now - escapeTime < 1000) {
         stop();
         hideBar();
@@ -4062,6 +4135,9 @@ ipcMain.on("next", (event, act, updateRequest) => {
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
   if (act !== "retry" && act !== "carry") return;
+  return goOn(act);
+});
+function goOn(act) {
   // A stale retry for a local lesson must not reopen the microphone.
   if (lesson || request === null) return;
   // A live conversation has no words to repeat.
@@ -4095,7 +4171,7 @@ ipcMain.on("next", (event, act, updateRequest) => {
           text,
     number,
   );
-});
+}
 async function run(input, command) {
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
@@ -4246,6 +4322,7 @@ function windowFor(file, options) {
 }
 function cleanup() {
   leaveTask();
+  awayMode.end();
   clearThinkingBar();
   visibility?.cancelFocus?.();
   browser.close();
@@ -4424,6 +4501,7 @@ else
     if (inbox.folder)
       setInterval(() => {
         if (!bar.isDestroyed() && bar.isVisible()) offerTask();
+        answerAway();
       }, 2000).unref();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // macOS activates the app on its first launch. That must not reveal a

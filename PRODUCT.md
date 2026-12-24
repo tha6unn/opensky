@@ -394,13 +394,16 @@ A task is a text file whose name ends in `.task.txt`. When you open the bar, the
 
 | Rule | What must stay true |
 | --- | --- |
-| **TASK-1** | Nothing runs until a person presses **Start task**, or Enter while the bar has the keyboard. Presses in the first 400 ms don’t count, nor does a held key. A new task never opens the bar, takes the keyboard or covers something else. |
+| **TASK-1** | Except in away mode (TASK-8), nothing runs until a person presses **Start task**, or Enter while the bar has the keyboard. Presses in the first 400 ms don’t count, nor does a held key. A new task never opens the bar, takes the keyboard or covers something else. |
 | **TASK-2** | What’s shown is exactly what the AI gets, with hidden characters spelled out. Long tasks have to be scrolled to the end first. If the file changed since, nothing starts. |
 | **TASK-3** | Each task starts at most once. The file moves to `started` or `declined` before anything else happens. If it can’t be moved, nothing starts. |
 | **TASK-4** | Every task begins with a sentence telling the AI to stop before a password, sign-in, payment or public post. An AI can ignore it, so the usual questions still come. **Never** counts as **Only when it matters** for these tasks. |
 | **TASK-5** | A task is always a request to your AI. It can’t be a built-in command, workflow or browser command. |
 | **TASK-6** | Opensky writes how a started task is going to `results` in the same folder: the words from the bar or a question, never a picture. If that fails, the task goes on. |
 | **TASK-7** | On Windows, in automatic mode, a task from the folder doesn’t pause because the window in use isn’t all on the screen it works on. If the window hangs between screens, Opensky moves it onto one where it fits, without resizing it. Then the AI looks again before anything is sent. If you clicked or typed since its last look, if the window doesn’t fit or if you chose a screen, it pauses as usual. |
+| **TASK-8** | Away mode is off until a person chooses **Start away mode** in the menu on this computer. It’s never saved. It ends after 8 hours, or as soon as someone chooses **End away mode** or **Stop** in the menu, presses Escape during a task, types a request, answers a task in the bar or quits Opensky. |
+| **TASK-9** | In away mode, a task starts only if `answer.json` in the folder names it and has the SHA-256 of the exact file. An answer counts once, for 10 minutes, and never if it’s from before away mode started. Nobody may have used the computer for a minute, and it must be unlocked and idle. Opensky can’t tell who wrote the answer. The same file can stop a task at any time, or carry on one that paused. |
+| **TASK-10** | An answer from the folder never approves a step. Opensky’s own questions still need a person at this computer, and count as “no” when time runs out. |
 
 ### Screens
 
@@ -423,6 +426,10 @@ A task is a text file whose name ends in `.task.txt`. When you open the bar, the
 <tr>
 <td align="center" width="33%"><img src="design/screens/bar-task.jpg" width="280" alt="A task to start"><br>A task to start<br><code>bar-task</code></td>
 <td align="center" width="33%"><img src="design/screens/bar-task-gone.jpg" width="280" alt="The task changed"><br>The task changed<br><code>bar-task-gone</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/menu-away.jpg" width="280" alt="Menu with a task folder"><br>Menu with a task folder<br><code>menu-away</code></td>
+<td align="center" width="33%"><img src="design/screens/menu-away-on.jpg" width="280" alt="Menu in away mode"><br>Menu in away mode<br><code>menu-away-on</code></td>
 </tr>
 </table>
 

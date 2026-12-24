@@ -2,7 +2,7 @@
 
 # Every screen
 
-111 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+113 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -12,7 +12,7 @@
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (21)
-- [Menus](#menus) (6)
+- [Menus](#menus) (8)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
 - [Windows](#windows) (6)
@@ -544,6 +544,18 @@
 `menu-tray` · Windows · The same menu, above the taskbar.
 
 <img src="screens/menu-tray.jpg" width="500" alt="Windows tray menu" />
+
+### Menu with a task folder
+
+`menu-away` · Windows · Only with a task folder. Away mode starts tasks they approve elsewhere.
+
+<img src="screens/menu-away.jpg" width="500" alt="Menu with a task folder" />
+
+### Menu in away mode
+
+`menu-away-on` · Windows · It says when away mode ends.
+
+<img src="screens/menu-away-on.jpg" width="500" alt="Menu in away mode" />
 
 ### Windows taskbar menu
 

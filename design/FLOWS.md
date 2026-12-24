@@ -219,7 +219,7 @@ Marks disappear when the window under them moves, when the next request starts o
 | Windows tray | Right-click. A click opens the bar | `menu-tray` |
 | Windows taskbar | Right-click | `menu-taskbar` |
 
-The menu shows only what works now. While Opensky is busy, **Stop** is first: `menu-working`. If something is off, the fix is first: `menu-mic-off`.
+The menu shows only what works now. While Opensky is busy, **Stop** is first: `menu-working`. If something is off, the fix is first: `menu-mic-off`. With a task folder, it offers **Start away mode**: `menu-away`. Then it says when that ends, and offers **End away mode**: `menu-away-on`.
 
 ## Settings
 

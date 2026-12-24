@@ -42,6 +42,16 @@ test("the menu offers what makes sense now, and always a way out", () => {
   );
 });
 
+test("away mode is only offered with a task folder", () => {
+  assert.deepEqual(ids({ away: false }).slice(0, 3), [
+    "show",
+    "listen",
+    "away:on",
+  ]);
+  assert.equal(ids({ away: true })[2], "away:off");
+  assert(!ids().some((id) => id.startsWith("away")));
+});
+
 test("the menu page can only pick something it was offered", () => {
   const chosen = [];
   const menu = {

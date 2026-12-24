@@ -1,5 +1,6 @@
 // Tasks another program wrote for a person to read and start. A program only
 // leaves a file. Nothing here runs one, and a task is shown before it can start.
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { visible } = require("./controls/question");
@@ -34,7 +35,8 @@ class Inbox {
         .decode(bytes)
         .replace(/\r\n?/g, "\n")
         .trim();
-      return text ? { id: name, text: rule + "\n\n" + text } : null;
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      return text ? { id: name, text: rule + "\n\n" + text, sha256 } : null;
     } catch {
       // Gone, still being written or not text. The next look can differ.
       return null;
@@ -77,13 +79,16 @@ class Inbox {
   // the bar or a question shows, never a picture. A full disk or a file that's
   // being read must not get in the way of the task.
   report(name, state, words = "") {
-    const folder = path.join(this.folder, "results");
-    const file = path.join(folder, name.replace(/\.task\.txt$/, "") + ".json");
-    const data = JSON.stringify({
+    return this.write(name.replace(/\.task\.txt$/, ""), {
       state,
       text: String(words).slice(0, longest),
       at: new Date().toISOString(),
     });
+  }
+  write(name, value) {
+    const folder = path.join(this.folder, "results");
+    const file = path.join(folder, name + ".json");
+    const data = JSON.stringify(value);
     try {
       fs.mkdirSync(folder, { recursive: true });
       const staged = file + ".part";

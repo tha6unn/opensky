@@ -45,6 +45,25 @@ The file moves to `started` or `declined` inside the folder. Opensky still asks 
 
 On Windows with several screens, Opensky can move the window it needs if it hangs between two of them. It pauses instead if you click or type, or if you chose a screen in Settings.
 
+## Start one while you’re away
+
+Choose **Start away mode** in Opensky’s menu before you leave. It lasts up to 8 hours. `results/away.json` says whether it’s on. The computer has to stay on, online and unlocked.
+
+Ask the program that writes your tasks to show you the exact words first. Once you approve, it writes `answer.json` in the folder:
+
+```json
+{ "act": "start", "name": "01 shopping list.task.txt", "sha256": "…" }
+```
+
+`sha256` is the hash of the task file. The task starts once nobody has used the computer for a minute. An answer lasts 10 minutes and counts once, and Opensky removes it as it starts.
+
+If a task paused, `{ "act": "carry", "name": "…" }` carries on. The name is that of its file in `started`. `{ "act": "stop" }` stops whatever is running.
+
+> [!WARNING]
+> Opensky can’t check that the answer came from you. In away mode, anything that can write to the folder can start a task.
+
+Questions before steps that matter still need you at the computer. If nobody answers, the task stops there.
+
 ## See how it went
 
 Each started task gets a file in `results`, named after its file in `started`. Opensky replaces it as the task goes on.

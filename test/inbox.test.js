@@ -38,7 +38,9 @@ test("the first task by name is offered, with the rule in front", (t) => {
   const { inbox, put } = folder(t);
   put("02 second.task.txt", "Second");
   put("01 first.task.txt", "\ufeff\r\nOpen Notepad.\r\nStop.\r\n");
-  assert.deepEqual(inbox.next(), {
+  const { sha256, ...task } = inbox.next();
+  assert.match(sha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(task, {
     id: "01 first.task.txt",
     text: rule + "\n\nOpen Notepad.\nStop.",
   });

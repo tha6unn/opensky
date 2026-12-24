@@ -25,6 +25,7 @@ function entries({
   updates,
   updateReady,
   settings,
+  away,
 }) {
   const list = [];
   if (fix) list.push({ ...fix, fix: true });
@@ -39,6 +40,13 @@ function entries({
       listening
         ? { id: "stop", label: tr("Stop listening") }
         : { id: "listen", label: tr("Start listening") },
+    );
+  // Only with a task folder.
+  if (away !== undefined)
+    list.push(
+      away
+        ? { id: "away:off", label: tr("End away mode") }
+        : { id: "away:on", label: tr("Start away mode") },
     );
   list.push({ line: true });
   if (settings)
