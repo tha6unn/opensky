@@ -14,7 +14,7 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 | [Reply](#reply) | [Card](#card) | [Segmented control](#segmented-control) | |
 | [Settings page](#settings-page) | [Key or address field](#key-or-address-field) | [Choice list](#choice-list) | |
 | [Menu](#menu) | [Key caps](#key-caps) | [Progress line](#progress-line) | |
-| | [Permission helper](#permission-helper) | [Privacy line](#privacy-line) | |
+| [Task](#task) | [Permission helper](#permission-helper) | [Privacy line](#privacy-line) | |
 | | [Practice coach](#practice-coach) | | |
 | | [Summary chips](#summary-chips) | | |
 
@@ -110,6 +110,12 @@ The same sheet with a heading, one or two sentences and two buttons. For anythin
 `label` at 1.45 line height. Bold only for the answer itself. Lists and paragraphs are 10 apart. Grows to 262 high, then scrolls. If the answer is about something visible, ring it on the screen at the same time. Text can be selected and copied. Links open in the browser after showing where they go.
 
 When the answer is complete and Opensky is idle, **Close** stays in the bar above the scrolling text. It clears the answer and hides the bar. While Opensky is listening, working or waiting, **Stop** stays available.
+
+## Task
+
+`.task` · see `bar-task`
+
+What the AI will get, word for word, on the `well` color with corner `control`. `label` at 1.45 line height, with its own line breaks. Hidden characters are spelled out. Grows to 262 high, then scrolls. **Start task** says “Scroll to the end first” until the end has been on screen. Enter in the empty bar scrolls or starts. Presses in the first 400 ms don’t count.
 
 ## Settings page
 

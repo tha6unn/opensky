@@ -69,6 +69,12 @@ Opensky trusts the certificates in Electron’s built-in list and the ones your 
 
 On Windows, the bar uses the current monitor track, playback count and sample time to decide whether to wait briefly for a newer frame. It keeps no extra image. Stop cancels the wait and releases the track. After waiting, Opensky checks for cancellation and verifies the same track is still live and unmuted before drawing.
 
+### Tasks from a folder
+
+[The task folder](docs/inbox.md) is off unless `OPENSKY_INBOX` names one when Opensky starts. Anything that can write to that folder can propose a task, so keep it out of shared and synced folders. Opensky opens no port for it. It reads regular files of up to 8,000 bytes whose names end in `.task.txt`, and skips links.
+
+The text stays on this computer until you start the task. Then it goes to your AI with pictures of your screen, like a request you type. The bar shows the exact words first, with hidden characters spelled out. Read them: starting a task gives those words the same weight as your own. Opensky adds a sentence that tells the AI to leave passwords, sign-ins, payments and public posts to you. That is an instruction to the AI and not a lock. The local checks under [When Opensky asks first](#when-opensky-asks-first) still decide what needs your approval, and **Never** doesn’t apply to these tasks. Started and declined files stay in the folder until you delete them.
+
 ### Browser commands
 
 [Browser commands](docs/browser.md) open one HTTPS origin in a separate, sandboxed Chromium window. The command goes directly from the bar to Opensky. Opening a site contacts it, including the address path and query. Sites can see and act on text immediately. Keep sensitive information out of addresses, commands and pages. Stop any screen sharing before typing confidential information. A visible page can appear in later screenshots.

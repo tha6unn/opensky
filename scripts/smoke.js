@@ -110,6 +110,10 @@ const thinking = { turn: null };
   const vercel = require("../app/vercel");
   vercel.CustomGateway = class extends vercel.CustomGateway {
     async ask(...args) {
+      if (thinking.asked) {
+        thinking.asked(args);
+        return this.done("Asked");
+      }
       const { turn } = thinking;
       if (!turn) return super.ask(...args);
       this.status("Thinking…");
@@ -135,6 +139,10 @@ Object.assign(require("../app/connections"), {
     if (keys.refuse) throw Error(keys.refuse);
   },
 });
+// Tasks another program left to start.
+const inbox = require("node:path").join(dir, "inbox");
+fs.mkdirSync(inbox);
+process.env.OPENSKY_INBOX = inbox;
 const start = performance.now();
 // Keep local performance samples out of the public CI log.
 const logTiming = (...args) => {
@@ -959,6 +967,73 @@ app
       delete updates.restart;
       Object.assign(Updates.prototype, { shouldTell, schedule });
       console.log("Updates are explained first and wait for Restart");
+    }
+    // A task from the folder shows in full, and only a person can start it.
+    {
+      const at = require("node:path").join;
+      const asked = [];
+      thinking.asked = ([text]) => asked.push(text);
+      const shown = '!$("sheet").hidden && !!$("sheet").querySelector(".task")';
+      const press = async (selector) => {
+        await wait(450);
+        await run(`$("sheet").querySelector("${selector}").click()`);
+      };
+      const enter = async () => {
+        await wait(450);
+        const key = { type: "keyDown", keyCode: "Return" };
+        bar.webContents.sendInputEvent(key);
+        bar.webContents.sendInputEvent({ ...key, type: "char" });
+        bar.webContents.sendInputEvent({ ...key, type: "keyUp" });
+      };
+      const open = async () => {
+        app.emit("second-instance", {}, [], "", {});
+        await until(() => bar.isFocused(), "the bar to get the keyboard");
+      };
+      await run('closeSheet();show("idle");input.value="";refresh()');
+      bar.hide();
+      fs.writeFileSync(at(inbox, "1.task.txt"), "First step\u200b\nStop.");
+      fs.writeFileSync(at(inbox, "2.task.txt"), "Second");
+      await wait(2300);
+      assert(!bar.isVisible(), "A task opened the bar");
+      await open();
+      await check(shown);
+      assert.match(
+        await run('$("sheet").querySelector(".task").textContent'),
+        /^Do this task.*password.*\n\nFirst step\[U\+200B\]\nStop\.$/s,
+      );
+      await press(".sec");
+      await check(shown);
+      assert.match(await run('$("sheet").innerText'), /Second/);
+      // Changed after it was read: show it again instead of starting it.
+      fs.writeFileSync(at(inbox, "2.task.txt"), "Changed");
+      await enter();
+      await check(`${shown} && $("sheet").innerText.includes("Changed")`);
+      assert.deepEqual(asked, []);
+      // The new text can't replace what's on screen while someone types. The
+      // button under the old text must not start the new one.
+      await run('input.value = "half a request"');
+      fs.writeFileSync(at(inbox, "2.task.txt"), "Changed again");
+      await wait(2300);
+      assert(await run('$("sheet").innerText.includes("Changed\\n")'));
+      await run('input.value = ""');
+      await press(".pri");
+      await check(`${shown} && $("sheet").innerText.includes("Changed again")`);
+      assert.deepEqual(asked, []);
+      await run("input.focus()");
+      await enter();
+      await until(() => asked.length, "the task to reach the AI");
+      assert.deepEqual(asked, [
+        `${require("../app/inbox").rule}\n\nChanged again`,
+      ]);
+      await until(
+        async () => !(await run("busy || mode === 'working'")),
+        "the task to finish",
+      );
+      assert.equal(fs.readdirSync(at(inbox, "started")).length, 1);
+      assert.equal(fs.readdirSync(at(inbox, "declined")).length, 1);
+      thinking.asked = null;
+      await run('closeSheet();show("idle")');
+      console.log("A task from the folder waits for a person to start it");
     }
     await require("./smoke-browser-commands")({
       send,

@@ -739,6 +739,11 @@ const korean = {
   "Send this?": "보낼까요?",
   "Don’t send": "보내지 않음",
   "Run this command?": "이 명령을 실행할까요?",
+  "Start this task?": "이 작업을 시작할까요?",
+  "Don’t start": "시작 안 함",
+  "Start task": "작업 시작",
+  "The task changed or couldn’t be put away. Nothing was started.":
+    "작업이 바뀌었거나 옮길 수 없었습니다. 아무것도 시작하지 않았습니다.",
   "Don’t run": "실행 안 함",
   "Move or rename this?": "이동하거나 이름을 바꿀까요?",
   "Record your screen for {seconds} seconds?":
@@ -1601,6 +1606,11 @@ const simplifiedChinese = {
   "Send this?": "要发送吗？",
   "Don’t send": "不发送",
   "Run this command?": "要运行此指令吗？",
+  "Start this task?": "要开始这个任务吗？",
+  "Don’t start": "不开始",
+  "Start task": "开始任务",
+  "The task changed or couldn’t be put away. Nothing was started.":
+    "任务已更改或无法移走。没有开始任何操作。",
   "Don’t run": "不运行",
   "Move or rename this?": "要移动或重命名吗？",
   "Record your screen for {seconds} seconds?": "要录制屏幕 {seconds} 秒吗？",
@@ -2521,6 +2531,11 @@ const traditionalChinese = {
   "Send this?": "要傳送嗎？",
   "Don’t send": "不傳送",
   "Run this command?": "要執行此指令嗎？",
+  "Start this task?": "要開始這項任務嗎？",
+  "Don’t start": "不開始",
+  "Start task": "開始任務",
+  "The task changed or couldn’t be put away. Nothing was started.":
+    "任務已變更或無法移走。沒有開始任何操作。",
   "Don’t run": "不執行",
   "Move or rename this?": "要移動或重新命名嗎？",
   "Record your screen for {seconds} seconds?": "要錄製螢幕 {seconds} 秒嗎？",

@@ -108,6 +108,7 @@ const codex = require("./codex");
 const { OnDevice } = require("./on-device");
 const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
+const { Inbox, shown, taskReview } = require("./inbox");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
@@ -637,7 +638,7 @@ const guard = new Guard({
   clicks: () => driver.clicks?.(),
   strokes: () => driver.strokes?.(),
   inFront: frontNow,
-  reviewMode,
+  reviewMode: () => taskReview(request, reviewMode()),
   patchMatches,
   leftText,
   movement,
@@ -739,7 +740,7 @@ const updates = new Updates({
   // An update is waiting, or was taken back.
   offered: () => {
     presence?.refresh();
-    if (bar?.isVisible()) updates.offer ? tellNews() : ui("offer");
+    if (bar?.isVisible() && !task) updates.offer ? tellNews() : ui("offer");
   },
   progress: (text, percent) => {
     updateProgress = text;
@@ -749,6 +750,61 @@ const updates = new Updates({
   },
 });
 let updateProgress = "";
+// A task waiting in the folder comes before news. The bar shows it once each
+// time it opens, or when another one arrives while it's open and idle.
+const inbox = new Inbox(waylandOnly ? "" : process.env.OPENSKY_INBOX);
+let task = null;
+// Each showing has its own number. A button under an earlier text can't start
+// a later one.
+let taskSequence = 0;
+const sameTask = (a, b) => a?.id === b?.id && a?.text === b?.text;
+function offerTask(again) {
+  if (!inbox.folder || !config.onboarded || setup?.active) return false;
+  if (busy || voice || lesson || reviewing()) return false;
+  const next = inbox.next();
+  if (!again && sameTask(next, task)) return !!next;
+  const before = task;
+  task = next && { ...next, shown: ++taskSequence };
+  if (!next) {
+    if (before) ui("offer");
+    return false;
+  }
+  ui("offer", {
+    title: tr("Start this task?"),
+    text: shown(next.text),
+    task: task.shown,
+    left: { label: tr("Don’t start"), act: "task:decline" },
+    right: { label: tr("Start task"), act: "task:start" },
+  });
+  return true;
+}
+function answerTask(act, shown) {
+  if (busy || voice || lesson || reviewing()) return;
+  const chosen = task;
+  if (chosen?.shown !== shown) return void offerTask(true);
+  if (act === "task:start") {
+    // Say what's missing first, and keep the task for when it's there.
+    if (!configured()) return setup.open("ai");
+    if (windowOnly.active && !windowOnly.pin)
+      return end("note", tr(lostWindow));
+  }
+  const start = act === "task:start";
+  if (!inbox.take(chosen, start ? "started" : "declined")) {
+    const now = inbox.next();
+    if (now && !sameTask(now, chosen)) return offerTask(true);
+    return end("notice", {
+      title: tr("That didn’t work"),
+      text: tr(
+        "The task changed or couldn’t be put away. Nothing was started.",
+      ),
+      right: { label: tr("OK"), act: "dismiss" },
+    });
+  }
+  task = null;
+  if (!start) return offerTask();
+  request = { text: chosen.text, inbox: true };
+  return run(chosen.text);
+}
 // What the bar mentions when it has nothing else to say, one at a time. That it
 // asks less since the update, that it keeps itself up to date, and then each
 // update that’s waiting.
@@ -1457,7 +1513,7 @@ async function show({ listen = true } = {}) {
   guard.access.warm?.();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
-  tellNews();
+  if (!offerTask(true)) tellNews();
   if (opened && !busy && !voice && !windowOnly.active) ui("opened");
 }
 // The app that gets the keyboard back on a Mac.
@@ -3863,6 +3919,11 @@ ipcMain.on("next", (event, act, updateRequest) => {
     return answer?.(act === "update");
   }
   if (waylandOnly) return;
+  if (act === "task:start" || act === "task:decline") {
+    // Only the bar in front of a person can start one.
+    if (fromBar(event) && bar.isFocused()) answerTask(act, updateRequest);
+    return;
+  }
   if (act === "asks:seen") return write({ ...config, asksLess: true });
   if (act === "daily:on") {
     // The message is on screen, so checks can start. Seeing an old one must
@@ -4234,6 +4295,11 @@ else
       });
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
+    // A folder can't always say that it changed, so look while the bar is open.
+    if (inbox.folder)
+      setInterval(() => {
+        if (!bar.isDestroyed() && bar.isVisible()) offerTask();
+      }, 2000).unref();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.

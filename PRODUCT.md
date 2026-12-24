@@ -382,6 +382,20 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 | **BAR-7** | Everything in it works with the keyboard and has a name for screen readers. Holding Enter to send a typed request submits it once. Only a fresh press can start or stop listening. |
 | **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar. |
 
+### Tasks from a folder
+
+Another program, such as an assistant that plans the steps for you, can leave a task for Opensky. It’s off until you set `OPENSKY_INBOX` to the full path of a folder before starting Opensky. [How to set it up](docs/inbox.md)
+
+A task is a text file whose name ends in `.task.txt`. When you open the bar, the first one shows below it, with the exact words your AI will get. **Start task**, or Enter in the empty bar, starts it. **Don’t start** puts it away. Escape keeps it for next time.
+
+| Rule | What must stay true |
+| --- | --- |
+| **TASK-1** | Nothing runs until a person presses **Start task**, or Enter while the bar has the keyboard. Presses in the first 400 ms don’t count, nor does a held key. A new task never opens the bar, takes the keyboard or covers something else. |
+| **TASK-2** | What’s shown is exactly what the AI gets, with hidden characters spelled out. Long tasks have to be scrolled to the end first. If the file changed since, nothing starts. |
+| **TASK-3** | Each task starts at most once. The file moves to `started` or `declined` before anything else happens. If it can’t be moved, nothing starts. |
+| **TASK-4** | Every task begins with a sentence telling the AI to stop before a password, sign-in, payment or public post. An AI can ignore it, so the usual questions still come. **Never** counts as **Only when it matters** for these tasks. |
+| **TASK-5** | A task is always a request to your AI. It can’t be a built-in command, workflow or browser command. |
+
 ### Screens
 
 <table>
@@ -400,9 +414,13 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 <td align="center" width="33%"><img src="design/screens/bar-paused.jpg" width="280" alt="Paused"><br>Paused<br><code>bar-paused</code></td>
 <td align="center" width="33%"><img src="design/screens/bar-missed.jpg" width="280" alt="Didn’t catch that"><br>Didn’t catch that<br><code>bar-missed</code></td>
 </tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/bar-task.jpg" width="280" alt="A task to start"><br>A task to start<br><code>bar-task</code></td>
+<td align="center" width="33%"><img src="design/screens/bar-task-gone.jpg" width="280" alt="The task changed"><br>The task changed<br><code>bar-task-gone</code></td>
+</tr>
 </table>
 
-**Code and tests.** [bar.js](app/bar.js) and [bar.css](app/bar.css) draw it, with parts from [ui.js](app/ui.js) and [ui.css](app/ui.css). [bar-bounds.js](app/bar-bounds.js) keeps it on the screen, [visibility.js](app/visibility.js) hides and returns it, and [wave.js](app/wave.js) draws your voice as mountains. Tests: [bar bounds](test/bar-bounds.test.js), [bar preview](test/bar-preview.test.js), [window lifecycle](test/window-lifecycle.test.js).
+**Code and tests.** [bar.js](app/bar.js) and [bar.css](app/bar.css) draw it, with parts from [ui.js](app/ui.js) and [ui.css](app/ui.css). [bar-bounds.js](app/bar-bounds.js) keeps it on the screen, [visibility.js](app/visibility.js) hides and returns it, and [wave.js](app/wave.js) draws your voice as mountains. [inbox.js](app/inbox.js) reads the task folder. Tests: [inbox](test/inbox.test.js), [bar bounds](test/bar-bounds.test.js), [bar preview](test/bar-preview.test.js), [window lifecycle](test/window-lifecycle.test.js).
 
 ## Voice
 

@@ -126,6 +126,19 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+/* Exactly what the AI will get, on the background of a field. */
+.task {
+  background: var(--color-well);
+  border-radius: var(--radius-control);
+  line-height: 1.45;
+  margin: 8px 0 16px;
+  max-height: 262px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  user-select: text;
+  white-space: pre-wrap;
+}
 .reply > * + * {
   margin-top: 10px;
 }

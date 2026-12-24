@@ -2,13 +2,13 @@
 
 # Every screen
 
-109 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+111 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
-- [The bar](#the-bar) (11)
+- [The bar](#the-bar) (13)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (21)
@@ -296,6 +296,18 @@
 `bar-missed` · No error, just another go.
 
 <img src="screens/bar-missed.jpg" width="500" alt="Didn’t catch that" />
+
+### A task to start
+
+`bar-task` · Shows exactly what the AI will get. Nothing runs until they start it.
+
+<img src="screens/bar-task.jpg" width="500" alt="A task to start" />
+
+### The task changed
+
+`bar-task-gone` · Starts nothing if it isn’t what they read.
+
+<img src="screens/bar-task-gone.jpg" width="500" alt="The task changed" />
 
 ## Asking first
 

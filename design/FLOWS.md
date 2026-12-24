@@ -173,6 +173,7 @@ Stop works from every state and goes straight to Idle.
 | Recording | They asked to record | Time’s up or Stop | `bar-recording` |
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
 | Reply | There’s an answer | They ask again or choose **Close** to clear the finished reply and hide the bar | `bar-reply`, `bar-long` |
+| A task to start | A program left a file in the task folder, and the bar opens or is idle. It never takes the keyboard. | **Start task** or Enter in the empty bar starts it. **Don’t start** puts it away. Escape keeps it for the next time. If it changed since they read it, nothing starts | `bar-task`, `bar-task-gone` |
 | Learn a workflow | They type `learn workflow` with a name. The bar shows the step count and Stop. | `review workflow` shows the proposed steps below an editable command. Enter saves it. An invalid edit stays in the bar. Stop, Escape or `cancel workflow` discards it. | `bar-typing`, `bar-reply`, `bar-done` |
 
 ### Asking first

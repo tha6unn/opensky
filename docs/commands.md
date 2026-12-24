@@ -37,6 +37,10 @@ Type `check my computer` to open **Settings → Access**. Choose **Check my comp
 
 Type `open browser https://example.org/` to open a site in a temporary window. On a page with those controls, `browser type Search = ferry tickets` replaces the contents of **Search**, and `browser click Find` activates **Find**. Use `browser select Sort = Most recent` for a drop-down or `browser in May > click Edit` to pick one row. Each action needs its own approval. Type `close browser` to end the session. The shorter `open browser` still opens your usual browser. [Supported controls and privacy](browser.md)
 
+## Start a task another program wrote
+
+Opensky can show [tasks from a folder](inbox.md) in the bar. Nothing runs until you start it.
+
 ## Save and replay a workflow
 
 Type each line separately in the bar. The first line saves the definition without running it. Bring the browser window you want to search to the front before running the second line.

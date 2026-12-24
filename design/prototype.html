@@ -2677,6 +2677,16 @@
         padding-right: 6px;
         scrollbar-width: thin;
       }
+      .task {
+        background: var(--color-well);
+        border-radius: var(--radius-control);
+        line-height: 1.45;
+        margin: 8px 0 16px;
+        max-height: 262px;
+        overflow: auto;
+        padding: 10px 12px;
+        white-space: pre-wrap;
+      }
       .long > * + * {
         margin-top: 10px;
       }
@@ -3823,6 +3833,21 @@
             rec: () => dock(bar("rec", "Recording, 0:04 of 0:10", { w: 380 })),
             paused: () =>
               dock(bar("hold", "Paused. You took over.", { w: 390 })),
+            task: () =>
+              dock(
+                sheet(
+                  bar("idle"),
+                  `<b class="sh">Start this task?</b><div class="task" tabindex="0">Do this task on my computer. Stop and leave it to me before any password, sign-in, payment or public post.\n\n1. Open Notepad.\n2. Type: Milk, eggs, bread.\n3. Stop when the text is visible. Don’t save the file.</div><div class="two">${b1("Don’t start", 'data-m="idle"')}${b2("Start task", 'data-m="work"')}</div>`,
+                ),
+              ),
+            taskgone: () =>
+              dock(
+                note(
+                  "That didn’t work",
+                  "The task changed or couldn’t be put away. Nothing was started.",
+                  b2("OK", 'data-m="idle"'),
+                ),
+              ),
             missed: () =>
               dock(bar("miss", "Didn’t catch that. Try again?", { w: 350 })),
             saved: () => dock(bar("ok", "Saved to Movies", { w: 280 })),
@@ -5782,6 +5807,18 @@
               "Didn’t catch that",
               "No error, just another go.",
               () => mode("missed"),
+            ],
+            [
+              "bar-task",
+              "A task to start",
+              "Shows exactly what the AI will get. Nothing runs until they start it.",
+              () => mode("task"),
+            ],
+            [
+              "bar-task-gone",
+              "The task changed",
+              "Starts nothing if it isn’t what they read.",
+              () => mode("taskgone"),
             ],
           ],
         ],

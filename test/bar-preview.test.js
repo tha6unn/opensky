@@ -29,6 +29,7 @@ function loadBar(options = {}) {
       offsetHeight: 42,
       offsetWidth: 80,
       scrollTop: 0,
+      ...options.layout,
       hidden: ["sheet", "settings"].includes(id),
       classList: {
         toggle: (name, on) => classes[on ? "add" : "delete"](name),
@@ -75,6 +76,9 @@ function loadBar(options = {}) {
     getTracks: () => [],
   };
   const sandbox = {
+    window: {
+      addEventListener: (name, fn) => ((options.listeners ||= {})[name] = fn),
+    },
     document: {
       getElementById: get,
       querySelector: () => null,
@@ -159,6 +163,7 @@ function loadBar(options = {}) {
     // The two buttons under a message.
     buttons: () => get("sheet").children.at(-1).children,
     ui: (name, data) => emit(name, data),
+    settle: () => vm.runInContext("settled = true", sandbox),
     key: (event) => sandbox.document.onkeydown(event),
     submit: () => get("command").onsubmit({ preventDefault() {} }),
   };
@@ -1214,4 +1219,74 @@ test("pointing at the bar shows Settings without moving the microphone", async (
   get("prompt").value = "scroll down";
   get("prompt").oninput();
   assert.equal(bar.style.width, "320px");
+});
+
+test("a task from the folder starts only on a fresh, deliberate press", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 10000 });
+  const options = {};
+  const { ui, get, sent, key, buttons, submit, text, settle } =
+    loadBar(options);
+  const offer = {
+    title: "Start this task?",
+    text: "Open Notepad.",
+    task: "a.task.txt",
+    left: { label: "Don’t start", act: "task:decline" },
+    right: { label: "Start task", act: "task:start" },
+  };
+  const enter = (more) =>
+    key({ key: "Enter", target: get("prompt"), preventDefault() {}, ...more });
+  const open = () => ui("offer", offer);
+  // Settings and preferences have to be in place before anything is offered.
+  await open();
+  assert.equal(get("sheet").hidden, true);
+  settle();
+  await open();
+  assert.match(text("sheet"), /Open Notepad\./);
+  enter();
+  assert.deepEqual(sent, [], "too soon");
+  t.mock.timers.tick(500);
+  options.listeners.focus();
+  enter();
+  assert.deepEqual(sent, [], "the bar only just got the keyboard");
+  t.mock.timers.tick(500);
+  enter({ repeat: true });
+  assert.deepEqual(sent, [], "a held key");
+  enter();
+  enter();
+  assert.deepEqual(sent.splice(0), [["next", "task:start", "a.task.txt"]]);
+  assert.equal(get("sheet").hidden, true);
+
+  // A long one scrolls before it starts, whichever way it's pressed.
+  options.layout = { scrollHeight: 300, clientHeight: 100 };
+  await open();
+  const box = get("sheet").children[1];
+  const start = buttons()[1];
+  t.mock.timers.tick(500);
+  assert.equal(start.disabled, true);
+  enter();
+  assert.deepEqual(sent, []);
+  assert(box.scrollTop > 0);
+  box.scrollTop = 200;
+  box.onscroll();
+  assert.equal(start.disabled, false);
+  assert.equal(start.textContent, "Start task");
+  buttons()[0].onclick({ detail: 1 });
+  assert.deepEqual(sent.splice(0), [["next", "task:decline", "a.task.txt"]]);
+
+  // Something else that was typed is the request. The task stays in its folder.
+  await open();
+  t.mock.timers.tick(500);
+  get("prompt").value = "sample";
+  enter();
+  await submit();
+  assert.deepEqual(sent.splice(0), [["command", "sample"]]);
+  assert.equal(get("sheet").hidden, true);
+
+  // Escape keeps it, and a task never covers a request that's being typed.
+  await open();
+  key({ key: "Escape", preventDefault() {} });
+  assert.deepEqual(sent, []);
+  get("prompt").value = "half a request";
+  await open();
+  assert.equal(get("sheet").hidden, true);
 });
